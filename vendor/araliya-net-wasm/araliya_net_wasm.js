@@ -261,36 +261,36 @@ if (!('encodeInto' in cachedTextEncoder)) {
 
 let WASM_VECTOR_LEN = 0;
 
-function __wasm_bindgen_func_elem_16174(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_16174(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_4846(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_4846(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_16115(arg0, arg1) {
-    wasm.__wasm_bindgen_func_elem_16115(arg0, arg1);
+function __wasm_bindgen_func_elem_9161(arg0, arg1) {
+    wasm.__wasm_bindgen_func_elem_9161(arg0, arg1);
 }
 
-function __wasm_bindgen_func_elem_8806(arg0, arg1) {
-    wasm.__wasm_bindgen_func_elem_8806(arg0, arg1);
+function __wasm_bindgen_func_elem_16529(arg0, arg1) {
+    wasm.__wasm_bindgen_func_elem_16529(arg0, arg1);
 }
 
-function __wasm_bindgen_func_elem_4437(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_4437(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_16588(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_16588(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_7641(arg0, arg1) {
-    wasm.__wasm_bindgen_func_elem_7641(arg0, arg1);
+function __wasm_bindgen_func_elem_9218(arg0, arg1) {
+    wasm.__wasm_bindgen_func_elem_9218(arg0, arg1);
 }
 
-function __wasm_bindgen_func_elem_9534(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_9534(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_9942(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_9942(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_8756(arg0, arg1) {
-    wasm.__wasm_bindgen_func_elem_8756(arg0, arg1);
+function __wasm_bindgen_func_elem_8048(arg0, arg1) {
+    wasm.__wasm_bindgen_func_elem_8048(arg0, arg1);
 }
 
-function __wasm_bindgen_func_elem_19226(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_19226(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_19712(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_19712(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_BinaryType = ["blob", "arraybuffer"];
@@ -1516,6 +1516,91 @@ export function createKeyVault(secret_key_b64, password) {
 }
 
 /**
+ * Create a `MasterVaultV2` + OPAQUE (`opaque_password` or `opaque_pin`) keyslot.
+ * @param {string} account_id
+ * @param {string} vault_id
+ * @param {string} slot_id
+ * @param {string} slot_type_str
+ * @param {string} secret_key_b64
+ * @param {string} export_key_b64
+ * @param {string} pop_signature_b64
+ * @returns {any}
+ */
+export function createMasterVaultWithOpaque(account_id, vault_id, slot_id, slot_type_str, secret_key_b64, export_key_b64, pop_signature_b64) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(account_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(vault_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(slot_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len2 = WASM_VECTOR_LEN;
+        const ptr3 = passStringToWasm0(slot_type_str, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len3 = WASM_VECTOR_LEN;
+        const ptr4 = passStringToWasm0(secret_key_b64, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len4 = WASM_VECTOR_LEN;
+        const ptr5 = passStringToWasm0(export_key_b64, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len5 = WASM_VECTOR_LEN;
+        const ptr6 = passStringToWasm0(pop_signature_b64, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len6 = WASM_VECTOR_LEN;
+        wasm.createMasterVaultWithOpaque(retptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * Create a `MasterVaultV2` + `passkey_prf` keyslot from WebAuthn PRF output bytes.
+ * @param {string} account_id
+ * @param {string} vault_id
+ * @param {string} slot_id
+ * @param {string} passkey_cred_id_b64
+ * @param {string} prf_eval_salt_b64
+ * @param {string} secret_key_b64
+ * @param {Uint8Array} prf_output_bytes
+ * @param {string} pop_signature_b64
+ * @returns {any}
+ */
+export function createMasterVaultWithPrf(account_id, vault_id, slot_id, passkey_cred_id_b64, prf_eval_salt_b64, secret_key_b64, prf_output_bytes, pop_signature_b64) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(account_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(vault_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(slot_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len2 = WASM_VECTOR_LEN;
+        const ptr3 = passStringToWasm0(passkey_cred_id_b64, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len3 = WASM_VECTOR_LEN;
+        const ptr4 = passStringToWasm0(prf_eval_salt_b64, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len4 = WASM_VECTOR_LEN;
+        const ptr5 = passStringToWasm0(secret_key_b64, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len5 = WASM_VECTOR_LEN;
+        const ptr6 = passArray8ToWasm0(prf_output_bytes, wasm.__wbindgen_export);
+        const len6 = WASM_VECTOR_LEN;
+        const ptr7 = passStringToWasm0(pop_signature_b64, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len7 = WASM_VECTOR_LEN;
+        wasm.createMasterVaultWithPrf(retptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6, ptr7, len7);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
  * Decode an `araliya-vouch-card:v1:...` token, `VouchCard` JSON, or `VouchCert` JSON and inspect validity.
  * @param {string} vouch_token_or_json
  * @returns {any}
@@ -1603,6 +1688,18 @@ export function derivePublicKey(secret_key_b64) {
         wasm.__wbindgen_add_to_stack_pointer(16);
         wasm.__wbindgen_export4(deferred3_0, deferred3_1, 1);
     }
+}
+
+/**
+ * Compute the deterministic RP-scoped 32-byte WebAuthn PRF input salt.
+ * @param {string} rp_id
+ * @returns {Uint8Array}
+ */
+export function deriveWebAuthnPrfSalt(rp_id) {
+    const ptr0 = passStringToWasm0(rp_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.deriveWebAuthnPrfSalt(ptr0, len0);
+    return takeObject(ret);
 }
 
 /**
@@ -1741,6 +1838,152 @@ export function init_panic_hook() {
 }
 
 /**
+ * Finish client-side RFC 9807 OPAQUE login using the frozen Argon2id KSF.
+ * @param {string} state_json
+ * @param {string} secret
+ * @param {string} credential_response_b64
+ * @returns {any}
+ */
+export function opaqueLoginFinish(state_json, secret, credential_response_b64) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(state_json, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(secret, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(credential_response_b64, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len2 = WASM_VECTOR_LEN;
+        wasm.opaqueLoginFinish(retptr, ptr0, len0, ptr1, len1, ptr2, len2);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * Start client-side RFC 9807 OPAQUE login (password or Vault PIN).
+ * @param {string} secret
+ * @returns {any}
+ */
+export function opaqueLoginStart(secret) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(secret, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.opaqueLoginStart(retptr, ptr0, len0);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * Finish client-side RFC 9807 OPAQUE registration using the frozen Argon2id KSF.
+ * @param {string} state_json
+ * @param {string} secret
+ * @param {string} registration_response_b64
+ * @returns {any}
+ */
+export function opaqueRegisterFinish(state_json, secret, registration_response_b64) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(state_json, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(secret, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(registration_response_b64, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len2 = WASM_VECTOR_LEN;
+        wasm.opaqueRegisterFinish(retptr, ptr0, len0, ptr1, len1, ptr2, len2);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * Start client-side RFC 9807 OPAQUE registration (password or Vault PIN).
+ * @param {string} secret
+ * @returns {any}
+ */
+export function opaqueRegisterStart(secret) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(secret, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.opaqueRegisterStart(retptr, ptr0, len0);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * Sign an account Proof-of-Possession challenge (`araliya-account-pop/v1\0`).
+ * @param {string} secret_key_b64
+ * @param {string} purpose
+ * @param {string} ceremony_id
+ * @param {string} pop_nonce_b64
+ * @param {number} timestamp_ms
+ * @returns {string}
+ */
+export function signAccountPop(secret_key_b64, purpose, ceremony_id, pop_nonce_b64, timestamp_ms) {
+    let deferred6_0;
+    let deferred6_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(secret_key_b64, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(purpose, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(ceremony_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len2 = WASM_VECTOR_LEN;
+        const ptr3 = passStringToWasm0(pop_nonce_b64, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len3 = WASM_VECTOR_LEN;
+        wasm.signAccountPop(retptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, timestamp_ms);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+        var ptr5 = r0;
+        var len5 = r1;
+        if (r3) {
+            ptr5 = 0; len5 = 0;
+            throw takeObject(r2);
+        }
+        deferred6_0 = ptr5;
+        deferred6_1 = len5;
+        return getStringFromWasm0(ptr5, len5);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export4(deferred6_0, deferred6_1, 1);
+    }
+}
+
+/**
  * Unlock an [`EncryptedKeyVault`] JSON string and return `{ secretKey, publicKey, x25519Pubkey }`.
  * @param {string} vault_json
  * @param {string} password
@@ -1754,6 +1997,175 @@ export function unlockKeyVault(vault_json, password) {
         const ptr1 = passStringToWasm0(password, wasm.__wbindgen_export, wasm.__wbindgen_export2);
         const len1 = WASM_VECTOR_LEN;
         wasm.unlockKeyVault(retptr, ptr0, len0, ptr1, len1);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * Decrypt `MasterVaultV2` directly using a cached 32-byte `mvk` (e.g. non-PRF IndexedDB cache).
+ * @param {string} vault_json
+ * @param {Uint8Array} mvk_bytes
+ * @returns {any}
+ */
+export function unlockMasterVaultWithMvk(vault_json, mvk_bytes) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(vault_json, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArray8ToWasm0(mvk_bytes, wasm.__wbindgen_export);
+        const len1 = WASM_VECTOR_LEN;
+        wasm.unlockMasterVaultWithMvk(retptr, ptr0, len0, ptr1, len1);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * Unwrap `mvk` using an OPAQUE `export_key` and decrypt `MasterVaultV2`.
+ * @param {string} vault_json
+ * @param {string} keyslot_json
+ * @param {string} export_key_b64
+ * @returns {any}
+ */
+export function unwrapMasterVaultWithOpaque(vault_json, keyslot_json, export_key_b64) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(vault_json, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(keyslot_json, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(export_key_b64, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len2 = WASM_VECTOR_LEN;
+        wasm.unwrapMasterVaultWithOpaque(retptr, ptr0, len0, ptr1, len1, ptr2, len2);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * Unwrap `mvk` using WebAuthn PRF output bytes and decrypt `MasterVaultV2`.
+ * @param {string} vault_json
+ * @param {string} keyslot_json
+ * @param {Uint8Array} prf_output_bytes
+ * @returns {any}
+ */
+export function unwrapMasterVaultWithPrf(vault_json, keyslot_json, prf_output_bytes) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(vault_json, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(keyslot_json, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passArray8ToWasm0(prf_output_bytes, wasm.__wbindgen_export);
+        const len2 = WASM_VECTOR_LEN;
+        wasm.unwrapMasterVaultWithPrf(retptr, ptr0, len0, ptr1, len1, ptr2, len2);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * Wrap an existing `mvk` into a new OPAQUE (`opaque_password` or `opaque_pin`) keyslot.
+ * @param {string} account_id
+ * @param {string} user_pubkey_hex
+ * @param {string} vault_id
+ * @param {string} slot_id
+ * @param {string} slot_type_str
+ * @param {string} mvk_b64
+ * @param {string} export_key_b64
+ * @returns {any}
+ */
+export function wrapMvkKeyslotWithOpaque(account_id, user_pubkey_hex, vault_id, slot_id, slot_type_str, mvk_b64, export_key_b64) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(account_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(user_pubkey_hex, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(vault_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len2 = WASM_VECTOR_LEN;
+        const ptr3 = passStringToWasm0(slot_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len3 = WASM_VECTOR_LEN;
+        const ptr4 = passStringToWasm0(slot_type_str, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len4 = WASM_VECTOR_LEN;
+        const ptr5 = passStringToWasm0(mvk_b64, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len5 = WASM_VECTOR_LEN;
+        const ptr6 = passStringToWasm0(export_key_b64, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len6 = WASM_VECTOR_LEN;
+        wasm.wrapMvkKeyslotWithOpaque(retptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * Wrap an existing `mvk` into a new `passkey_prf` keyslot.
+ * @param {string} account_id
+ * @param {string} user_pubkey_hex
+ * @param {string} vault_id
+ * @param {string} slot_id
+ * @param {string} passkey_cred_id_b64
+ * @param {string} prf_eval_salt_b64
+ * @param {string} mvk_b64
+ * @param {Uint8Array} prf_output_bytes
+ * @returns {any}
+ */
+export function wrapMvkKeyslotWithPrf(account_id, user_pubkey_hex, vault_id, slot_id, passkey_cred_id_b64, prf_eval_salt_b64, mvk_b64, prf_output_bytes) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(account_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(user_pubkey_hex, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(vault_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len2 = WASM_VECTOR_LEN;
+        const ptr3 = passStringToWasm0(slot_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len3 = WASM_VECTOR_LEN;
+        const ptr4 = passStringToWasm0(passkey_cred_id_b64, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len4 = WASM_VECTOR_LEN;
+        const ptr5 = passStringToWasm0(prf_eval_salt_b64, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len5 = WASM_VECTOR_LEN;
+        const ptr6 = passStringToWasm0(mvk_b64, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len6 = WASM_VECTOR_LEN;
+        const ptr7 = passArray8ToWasm0(prf_output_bytes, wasm.__wbindgen_export);
+        const len7 = WASM_VECTOR_LEN;
+        wasm.wrapMvkKeyslotWithPrf(retptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6, ptr7, len7);
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -2025,9 +2437,6 @@ function __wbg_get_imports() {
         const ret = Array.from(getObject(arg0));
         return addHeapObject(ret);
     };
-    imports.wbg.__wbg_getRandomValues_38a1ff1ea09f6cc7 = function() { return handleError(function (arg0, arg1) {
-        globalThis.crypto.getRandomValues(getArrayU8FromWasm0(arg0, arg1));
-    }, arguments) };
     imports.wbg.__wbg_getRandomValues_a8ddca022803a145 = function() { return handleError(function (arg0, arg1) {
         globalThis.crypto.getRandomValues(getArrayU8FromWasm0(arg0, arg1));
     }, arguments) };
@@ -2204,7 +2613,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_19226(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_19712(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -2470,9 +2879,24 @@ function __wbg_get_imports() {
         const ret = WasmEventPoller.__wrap(arg0);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_cast_03a215c9724df050 = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 2103, function: Function { arguments: [], shim_idx: 2104, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_8739, __wasm_bindgen_func_elem_8756);
+    imports.wbg.__wbindgen_cast_0207640629ead81b = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 2129, function: Function { arguments: [], shim_idx: 2130, ret: Unit, inner_ret: Some(Unit) }, mutable: false }) -> Externref`.
+        const ret = makeClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_9187, __wasm_bindgen_func_elem_9218);
+        return addHeapObject(ret);
+    };
+    imports.wbg.__wbindgen_cast_025c195eda4b3134 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 2123, function: Function { arguments: [], shim_idx: 2124, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_9142, __wasm_bindgen_func_elem_9161);
+        return addHeapObject(ret);
+    };
+    imports.wbg.__wbindgen_cast_0bb89723a33cb2b1 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 1943, function: Function { arguments: [], shim_idx: 1944, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_8039, __wasm_bindgen_func_elem_8048);
+        return addHeapObject(ret);
+    };
+    imports.wbg.__wbindgen_cast_17f4bcd0622508d4 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 731, function: Function { arguments: [NamedExternref("CloseEvent")], shim_idx: 732, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_4304, __wasm_bindgen_func_elem_4846);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_2241b6af4c4b2941 = function(arg0, arg1) {
@@ -2480,14 +2904,9 @@ function __wbg_get_imports() {
         const ret = getStringFromWasm0(arg0, arg1);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_cast_3ae16e8695bc3be2 = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 3461, function: Function { arguments: [], shim_idx: 3462, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_16097, __wasm_bindgen_func_elem_16115);
-        return addHeapObject(ret);
-    };
-    imports.wbg.__wbindgen_cast_3e91152505ef6a1d = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 712, function: Function { arguments: [NamedExternref("CloseEvent")], shim_idx: 713, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3895, __wasm_bindgen_func_elem_4437);
+    imports.wbg.__wbindgen_cast_3b2aa9aa44531717 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 3487, function: Function { arguments: [Externref], shim_idx: 3488, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_16572, __wasm_bindgen_func_elem_16588);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_4625c577ab2ec9ee = function(arg0) {
@@ -2495,29 +2914,19 @@ function __wbg_get_imports() {
         const ret = BigInt.asUintN(64, arg0);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_cast_7883ec8aa8ff100a = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 1923, function: Function { arguments: [], shim_idx: 1924, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_7631, __wasm_bindgen_func_elem_7641);
-        return addHeapObject(ret);
-    };
-    imports.wbg.__wbindgen_cast_877969b1e4e627b5 = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 2109, function: Function { arguments: [], shim_idx: 2110, ret: Unit, inner_ret: Some(Unit) }, mutable: false }) -> Externref`.
-        const ret = makeClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_8775, __wasm_bindgen_func_elem_8806);
-        return addHeapObject(ret);
-    };
-    imports.wbg.__wbindgen_cast_8b2d17ece3f3341c = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 3469, function: Function { arguments: [Externref], shim_idx: 3470, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_16158, __wasm_bindgen_func_elem_16174);
-        return addHeapObject(ret);
-    };
     imports.wbg.__wbindgen_cast_9ae0607507abb057 = function(arg0) {
         // Cast intrinsic for `I64 -> Externref`.
         const ret = arg0;
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_cast_b99017ed67301f6b = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 2375, function: Function { arguments: [NamedExternref("MessageEvent")], shim_idx: 2376, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_9489, __wasm_bindgen_func_elem_9534);
+    imports.wbg.__wbindgen_cast_a007e9867f228f5b = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 3479, function: Function { arguments: [], shim_idx: 3480, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_16512, __wasm_bindgen_func_elem_16529);
+        return addHeapObject(ret);
+    };
+    imports.wbg.__wbindgen_cast_a527ef68f3093568 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 2398, function: Function { arguments: [NamedExternref("MessageEvent")], shim_idx: 2399, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_9897, __wasm_bindgen_func_elem_9942);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_cb9088102bce6b30 = function(arg0, arg1) {

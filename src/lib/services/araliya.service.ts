@@ -268,6 +268,26 @@ class AraliyaService {
 		// probing it always logs a spurious 404 in a normal (non-genesis) relay.
 		const genesisMode = Boolean(data.genesis_mode);
 		const endpointId = String(data.endpoint_id ?? '');
+		const rawAccounts =
+			data.accounts && typeof data.accounts === 'object'
+				? (data.accounts as Record<string, unknown>)
+				: null;
+		const accounts = rawAccounts
+			? {
+					enabled: Boolean(rawAccounts.enabled),
+					rpId: typeof rawAccounts.rp_id === 'string' ? rawAccounts.rp_id : undefined,
+					authMethods: Array.isArray(rawAccounts.auth_methods)
+						? rawAccounts.auth_methods.map(String)
+						: [],
+					vaultUnlockMethods: Array.isArray(rawAccounts.vault_unlock_methods)
+						? rawAccounts.vault_unlock_methods.map(String)
+						: [],
+					prfEvalSaltB64:
+						typeof rawAccounts.prf_eval_salt_b64 === 'string'
+							? rawAccounts.prf_eval_salt_b64
+							: undefined
+				}
+			: undefined;
 
 		return {
 			connected: data.status === 'ok',
@@ -282,7 +302,8 @@ class AraliyaService {
 			localOnly: Boolean(data.local_only),
 			devWriteEnabled: Boolean(data.dev_write_enabled),
 			genesisMode,
-			admissionPolicy: String(data.admission_policy ?? 'vouch')
+			admissionPolicy: String(data.admission_policy ?? 'vouch'),
+			accounts
 		};
 	}
 

@@ -173,6 +173,16 @@ export function answerLeafHex(answer_text: string): string;
 export function createKeyVault(secret_key_b64: string, password: string): any;
 
 /**
+ * Create a `MasterVaultV2` + OPAQUE (`opaque_password` or `opaque_pin`) keyslot.
+ */
+export function createMasterVaultWithOpaque(account_id: string, vault_id: string, slot_id: string, slot_type_str: string, secret_key_b64: string, export_key_b64: string, pop_signature_b64: string): any;
+
+/**
+ * Create a `MasterVaultV2` + `passkey_prf` keyslot from WebAuthn PRF output bytes.
+ */
+export function createMasterVaultWithPrf(account_id: string, vault_id: string, slot_id: string, passkey_cred_id_b64: string, prf_eval_salt_b64: string, secret_key_b64: string, prf_output_bytes: Uint8Array, pop_signature_b64: string): any;
+
+/**
  * Decode an `araliya-vouch-card:v1:...` token, `VouchCard` JSON, or `VouchCert` JSON and inspect validity.
  */
 export function decodeVouchCard(vouch_token_or_json: string): any;
@@ -186,6 +196,11 @@ export function decryptSecretKey(encrypted_blob: string, password: string): stri
  * Derive the canonical base64url public key from a base64 secret key.
  */
 export function derivePublicKey(secret_key_b64: string): string;
+
+/**
+ * Compute the deterministic RP-scoped 32-byte WebAuthn PRF input salt.
+ */
+export function deriveWebAuthnPrfSalt(rp_id: string): Uint8Array;
 
 /**
  * Encrypt a base64 Ed25519 secret key with `password` (`PBKDF2-HMAC-SHA256` + `AES-256-GCM`).
@@ -215,9 +230,59 @@ export function importRecoveryKey(recovery_key: string): any;
 export function init_panic_hook(): void;
 
 /**
+ * Finish client-side RFC 9807 OPAQUE login using the frozen Argon2id KSF.
+ */
+export function opaqueLoginFinish(state_json: string, secret: string, credential_response_b64: string): any;
+
+/**
+ * Start client-side RFC 9807 OPAQUE login (password or Vault PIN).
+ */
+export function opaqueLoginStart(secret: string): any;
+
+/**
+ * Finish client-side RFC 9807 OPAQUE registration using the frozen Argon2id KSF.
+ */
+export function opaqueRegisterFinish(state_json: string, secret: string, registration_response_b64: string): any;
+
+/**
+ * Start client-side RFC 9807 OPAQUE registration (password or Vault PIN).
+ */
+export function opaqueRegisterStart(secret: string): any;
+
+/**
+ * Sign an account Proof-of-Possession challenge (`araliya-account-pop/v1\0`).
+ */
+export function signAccountPop(secret_key_b64: string, purpose: string, ceremony_id: string, pop_nonce_b64: string, timestamp_ms: number): string;
+
+/**
  * Unlock an [`EncryptedKeyVault`] JSON string and return `{ secretKey, publicKey, x25519Pubkey }`.
  */
 export function unlockKeyVault(vault_json: string, password: string): any;
+
+/**
+ * Decrypt `MasterVaultV2` directly using a cached 32-byte `mvk` (e.g. non-PRF IndexedDB cache).
+ */
+export function unlockMasterVaultWithMvk(vault_json: string, mvk_bytes: Uint8Array): any;
+
+/**
+ * Unwrap `mvk` using an OPAQUE `export_key` and decrypt `MasterVaultV2`.
+ */
+export function unwrapMasterVaultWithOpaque(vault_json: string, keyslot_json: string, export_key_b64: string): any;
+
+/**
+ * Unwrap `mvk` using WebAuthn PRF output bytes and decrypt `MasterVaultV2`.
+ */
+export function unwrapMasterVaultWithPrf(vault_json: string, keyslot_json: string, prf_output_bytes: Uint8Array): any;
+
+/**
+ * Wrap an existing `mvk` into a new OPAQUE (`opaque_password` or `opaque_pin`) keyslot.
+ */
+export function wrapMvkKeyslotWithOpaque(account_id: string, user_pubkey_hex: string, vault_id: string, slot_id: string, slot_type_str: string, mvk_b64: string, export_key_b64: string): any;
+
+/**
+ * Wrap an existing `mvk` into a new `passkey_prf` keyslot.
+ */
+export function wrapMvkKeyslotWithPrf(account_id: string, user_pubkey_hex: string, vault_id: string, slot_id: string, passkey_cred_id_b64: string, prf_eval_salt_b64: string, mvk_b64: string, prf_output_bytes: Uint8Array): any;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
@@ -306,20 +371,33 @@ export interface InitOutput {
   readonly araliyawasmapp_unsealLocalDraft: (a: number, b: number, c: number) => number;
   readonly araliyawasmapp_updateProfile: (a: number, b: number, c: number, d: number, e: number) => number;
   readonly createKeyVault: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly createMasterVaultWithOpaque: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number) => void;
+  readonly createMasterVaultWithPrf: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number) => void;
   readonly decodeVouchCard: (a: number, b: number, c: number) => void;
   readonly decryptSecretKey: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly derivePublicKey: (a: number, b: number, c: number) => void;
+  readonly deriveWebAuthnPrfSalt: (a: number, b: number) => number;
   readonly encryptSecretKey: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly exportRecoveryKey: (a: number, b: number, c: number) => void;
   readonly generateKeypair: (a: number) => void;
   readonly generateSecretKey: (a: number) => void;
   readonly importRecoveryKey: (a: number, b: number, c: number) => void;
   readonly init_panic_hook: () => void;
+  readonly opaqueLoginFinish: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+  readonly opaqueLoginStart: (a: number, b: number, c: number) => void;
+  readonly opaqueRegisterFinish: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+  readonly opaqueRegisterStart: (a: number, b: number, c: number) => void;
+  readonly signAccountPop: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => void;
   readonly unlockKeyVault: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly unlockMasterVaultWithMvk: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly unwrapMasterVaultWithOpaque: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+  readonly unwrapMasterVaultWithPrf: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly wasmeventpoller_cursor: (a: number) => number;
   readonly wasmeventpoller_isRunning: (a: number) => number;
   readonly wasmeventpoller_stop: (a: number) => void;
   readonly wasmeventpoller_updateTopics: (a: number, b: number, c: number) => void;
+  readonly wrapMvkKeyslotWithOpaque: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number) => void;
+  readonly wrapMvkKeyslotWithPrf: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number) => void;
   readonly araliyawasmapp_logout: (a: number) => number;
   readonly __wbg_intounderlyingbytesource_free: (a: number, b: number) => void;
   readonly __wbg_intounderlyingsink_free: (a: number, b: number) => void;
@@ -335,21 +413,21 @@ export interface InitOutput {
   readonly intounderlyingsource_cancel: (a: number) => void;
   readonly intounderlyingsource_pull: (a: number, b: number) => number;
   readonly ring_core_0_17_14__bn_mul_mont: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
-  readonly __wasm_bindgen_func_elem_16174: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_16158: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_16115: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_16097: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8806: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8775: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_4437: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3895: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_7641: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_7631: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9534: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_9489: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8756: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8739: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_19226: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_4846: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_4304: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9161: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9142: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_16529: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_16512: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_16588: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_16572: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9218: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9187: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9942: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_9897: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8048: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8039: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_19712: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

@@ -113,6 +113,14 @@ export interface ManualRelayOverride {
 	rootPubkey: string;
 }
 
+export interface RelayAccountsCapabilities {
+	enabled: boolean;
+	rpId?: string;
+	authMethods: string[];
+	vaultUnlockMethods: string[];
+	prfEvalSaltB64?: string;
+}
+
 export interface RelayStatusInfo {
 	connected: boolean;
 	source: RelayBootstrapSource;
@@ -127,6 +135,7 @@ export interface RelayStatusInfo {
 	devWriteEnabled: boolean;
 	genesisMode: boolean;
 	admissionPolicy: string;
+	accounts?: RelayAccountsCapabilities;
 	error?: string;
 }
 
