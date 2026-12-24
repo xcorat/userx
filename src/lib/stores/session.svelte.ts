@@ -1,4 +1,5 @@
 import { browser } from '$app/environment';
+import { goto } from '$app/navigation';
 import {
 	clearManualRelayOverride,
 	extractEndpointId,
@@ -12,6 +13,7 @@ import {
 	parseUrlList,
 	saveManualRelayOverride
 } from '$lib/config/genesis.config';
+import { getRouteForOnboardingStep } from '$lib/config/routes';
 import { araliyaService, pubkeyToHex } from '$lib/services/araliya.service';
 import {
 	clearQuickUnlockSession,
@@ -123,6 +125,7 @@ class SessionStore {
 	onboardingStep = $state<OnboardingStep>('welcome');
 	activeTab = $state<AppTab>('feed');
 	custodyMode = $state<KeyCustodyMode>('browser-encrypted');
+	custodyChosenInIntro = $state(false);
 	wantsUnlockScreen = $state(false);
 
 	pendingDraftKeypair = $state<{ kp: GeneratedKeypair; recoveryKey: string } | null>(null);
@@ -764,15 +767,28 @@ class SessionStore {
 		return await this.refreshRelayStatus();
 	}
 
+	private navigateToStep(
+		step: OnboardingStep,
+		options?: { replaceState?: boolean }
+	): void {
+		if (!browser) return;
+		const target = getRouteForOnboardingStep(step);
+		if (window.location.pathname !== target) {
+			void goto(target, { replaceState: options?.replaceState ?? false });
+		}
+	}
+
 	openUnlockScreen(): void {
 		this.wantsUnlockScreen = true;
 		this.onboardingStep = 'unlock';
+		this.navigateToStep('unlock');
 	}
 
 	startFreshOnboarding(): void {
 		this.wantsUnlockScreen = false;
 		this.onboardingStep = 'welcome';
 		this.persistUiState();
+		this.navigateToStep('welcome');
 	}
 
 	async ensureDraftKeypair(): Promise<{ kp: GeneratedKeypair; recoveryKey: string }> {
@@ -844,6 +860,7 @@ class SessionStore {
 		this.wantsUnlockScreen = false;
 		this.onboardingStep = 'vouch';
 		this.persistUiState();
+		this.navigateToStep('vouch');
 	}
 
 	async completeKeypairWithPassword(password: string): Promise<void> {
@@ -968,6 +985,7 @@ class SessionStore {
 			this.custodyMode = 'browser-encrypted';
 			this.pendingDraftKeypair = null;
 			await this.finishAuthenticatedUnlock(identity);
+			this.navigateToStep(this.isVouchExpired ? 'vouch-expired' : this.onboardingStep);
 		} finally {
 			this.isAuthenticating = false;
 		}
@@ -1013,6 +1031,7 @@ class SessionStore {
 			await saveQuickUnlockSecret(kp.secretKey, identity.userPubkey);
 			this.pendingDraftKeypair = null;
 			await this.finishAuthenticatedUnlock(identity);
+			this.navigateToStep(this.isVouchExpired ? 'vouch-expired' : this.onboardingStep);
 		} finally {
 			this.isAuthenticating = false;
 		}
@@ -1162,6 +1181,7 @@ class SessionStore {
 						this.onboardingStep = 'vouch-expired';
 						this.stopExpiryMonitor();
 						this.persistUiState();
+						this.navigateToStep('vouch-expired');
 						return { admitted: false, voucherHandle: null };
 					}
 				}
@@ -1175,6 +1195,7 @@ class SessionStore {
 					this.onboardingStep = 'vouch-expired';
 					this.stopExpiryMonitor();
 					this.persistUiState();
+					this.navigateToStep('vouch-expired');
 				}
 				return { admitted: false, voucherHandle: null };
 			}
@@ -1218,6 +1239,7 @@ class SessionStore {
 					}
 					this.onboardingStep = 'handle';
 					this.persistUiState();
+					this.navigateToStep('handle');
 					toast.error('Your staged @handle was taken while waiting — pick a new one to finish.');
 					return { admitted: false, voucherHandle, needsHandle: true };
 				}
@@ -1229,6 +1251,7 @@ class SessionStore {
 				this.onboardingStep = 'feed';
 				this.activeTab = 'feed';
 				this.persistUiState();
+				this.navigateToStep('feed');
 			}
 			await araliyaService
 				.completeOnboardingStep(this.onboardingStep, this.onboardingStep === 'feed')
@@ -1254,6 +1277,7 @@ class SessionStore {
 		this.admissionStatus = 'unknown';
 		this.onboardingStep = 'vouch';
 		this.persistUiState();
+		this.navigateToStep('vouch');
 	}
 
 	async refreshIncomingVouchRequests(): Promise<VouchRequestItem[]> {
@@ -1311,14 +1335,25 @@ class SessionStore {
 		this.persistUiState();
 	}
 
-	setPreferredCustodyMode(mode: 'browser-encrypted' | 'manual-no-store'): void {
+	setPreferredCustodyMode(
+		mode: 'browser-encrypted' | 'manual-no-store',
+		chosenInIntro?: boolean
+	): void {
 		this.custodyMode = mode;
+		if (chosenInIntro !== undefined) {
+			this.custodyChosenInIntro = chosenInIntro;
+		}
 		this.persistUiState();
 	}
 
-	setOnboardingStep(step: OnboardingStep): void {
+	setOnboardingStep(step: OnboardingStep, options?: { navigate?: boolean }): void {
 		this.onboardingStep = step;
 		this.persistUiState();
+		if (options?.navigate === false) return;
+		if (step === 'welcome' && browser && window.location.pathname.startsWith('/intro/')) {
+			return;
+		}
+		this.navigateToStep(step);
 	}
 
 	async advanceOnboardingStep(step: OnboardingStep): Promise<void> {
@@ -1336,6 +1371,7 @@ class SessionStore {
 		this.activeTab = 'feed';
 		this.pendingDraftKeypair = null;
 		this.persistUiState();
+		this.navigateToStep('feed');
 		if (ledgerStore.questions.length === 0 && this.relayStatus?.connected) {
 			await ledgerStore.hydrateAfterUnlock(this.relayStatus.rootPubkey ?? '', {
 				isAdmitted: this.isAdmitted,
@@ -1349,7 +1385,7 @@ class SessionStore {
 		this.persistUiState();
 	}
 
-	async lock(): Promise<void> {
+	async lock(options?: { navigate?: boolean }): Promise<void> {
 		this.stopExpiryMonitor();
 		ledgerStore.clearInMemoryState();
 		await araliyaService.lock().catch(() => {});
@@ -1364,6 +1400,9 @@ class SessionStore {
 		this.onboardingStep = 'unlock';
 		this.activeTab = 'feed';
 		this.persistUiState();
+		if (options?.navigate !== false) {
+			this.navigateToStep('unlock');
+		}
 	}
 
 	async logout(): Promise<void> {
@@ -1371,12 +1410,13 @@ class SessionStore {
 	}
 
 	async resetAccount(): Promise<void> {
-		await this.lock();
+		await this.lock({ navigate: false });
 		deleteStoredVault();
 		deleteSealedDraft();
 		this.hasVault = false;
 		this.wantsUnlockScreen = false;
 		this.custodyMode = 'browser-encrypted';
+		this.custodyChosenInIntro = false;
 		this.pendingVouchToken = null;
 		this.pendingVouchInviter = null;
 		this.pendingVoucherPubkey = null;
@@ -1390,6 +1430,7 @@ class SessionStore {
 			localStorage.removeItem(UI_STATE_KEY);
 			localStorage.removeItem(LEGACY_UI_STATE_KEY);
 		}
+		this.navigateToStep('welcome');
 	}
 }
 

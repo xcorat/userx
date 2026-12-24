@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { getDefaultRouteForSession } from '$lib/config/routes';
 	import { sessionStore } from '$lib/stores/session.svelte';
 	import UsersDirectory from '$lib/components/users/UsersDirectory.svelte';
 	import { RefreshCw } from 'lucide-svelte';
@@ -7,7 +8,7 @@
 	$effect(() => {
 		if (!sessionStore.isInitialized) return;
 		if (!sessionStore.isLoggedIn || sessionStore.isVouchExpired) {
-			goto('/');
+			goto(getDefaultRouteForSession(sessionStore), { replaceState: true });
 			return;
 		}
 		sessionStore.setActiveTab('users');

@@ -14,11 +14,16 @@
 	let { children }: Props = $props();
 
 	let decoration = $derived(themeStore.currentTheme.decoration);
-	let fullBleed = $derived(page.url.pathname === '/' && sessionStore.isHeroOnboarding);
+	let fullBleed = $derived(
+		page.url.pathname.startsWith('/intro') || page.url.pathname === '/signup'
+	);
 	let showMainNav = $derived(
 		sessionStore.isLoggedIn &&
 			sessionStore.onboardingStep === 'feed' &&
-			!sessionStore.isVouchExpired
+			!sessionStore.isVouchExpired &&
+			(page.url.pathname === '/' ||
+				page.url.pathname.startsWith('/users') ||
+				page.url.pathname.startsWith('/dashboard'))
 	);
 	let showPendingBanner = $derived(showMainNav && sessionStore.isPendingVouch);
 

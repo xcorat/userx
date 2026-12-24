@@ -1,7 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
-	import { page } from '$app/state';
 	import { sessionStore } from '$lib/stores/session.svelte';
 	import { toast } from 'svelte-sonner';
 	import { Clock, RefreshCw } from 'lucide-svelte';
@@ -49,9 +47,6 @@
 
 	function openVouchDetails() {
 		sessionStore.setOnboardingStep('vouch');
-		if (page.url.pathname !== '/') {
-			goto('/');
-		}
 	}
 </script>
 

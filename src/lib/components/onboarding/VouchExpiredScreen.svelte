@@ -75,9 +75,6 @@
 
 	function handleRequestNewVouch() {
 		sessionStore.restartVouchFlowFromExpired();
-		if (page.url.pathname !== '/') {
-			goto('/');
-		}
 	}
 </script>
 

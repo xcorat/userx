@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
-	import { goto } from '$app/navigation';
-	import { page } from '$app/state';
 	import { araliyaService, pubkeyToHex } from '$lib/services/araliya.service';
 	import { ledgerStore } from '$lib/stores/ledger.svelte';
 	import { sessionStore } from '$lib/stores/session.svelte';
@@ -318,9 +316,6 @@
 	function handleRevisitOnboarding() {
 		exportedRecoveryKey = null;
 		sessionStore.setOnboardingStep('welcome');
-		if (page.url.pathname !== '/') {
-			goto('/');
-		}
 	}
 
 	function handleOpenAskQuestion() {
@@ -330,9 +325,6 @@
 		}
 		exportedRecoveryKey = null;
 		sessionStore.setOnboardingStep('ask-first');
-		if (page.url.pathname !== '/') {
-			goto('/');
-		}
 	}
 
 	async function handleExportRecoveryKey() {
@@ -370,18 +362,12 @@
 	async function handleLockVault() {
 		exportedRecoveryKey = null;
 		await sessionStore.lock();
-		if (page.url.pathname !== '/') {
-			goto('/');
-		}
 	}
 
 	async function handleResetVault() {
 		exportedRecoveryKey = null;
 		await sessionStore.resetAccount();
 		toast.success('Cleared local encrypted vault & session');
-		if (page.url.pathname !== '/') {
-			goto('/');
-		}
 	}
 </script>
 
