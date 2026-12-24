@@ -16,6 +16,9 @@ export const INTRO_SLIDE_LABELS = [
 
 export type IntroSlideIndex = 0 | 1 | 2 | 3;
 
+export const INTRO_LAST_SLIDE: IntroSlideIndex = (INTRO_SLIDE_ROUTES.length -
+	1) as IntroSlideIndex;
+
 export function getIntroSlideFromPath(pathname: string): IntroSlideIndex {
 	if (pathname === '/intro/old') return 1;
 	if (pathname === '/intro/new') return 2;

@@ -1,18 +1,12 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { Check, Globe, Lock } from 'lucide-svelte';
-	import { getIntroContext } from '../../intro-context.svelte';
 	import ExplainerFrame from '../ExplainerFrame.svelte';
+	import ExplainerFooter from '../ExplainerFooter.svelte';
 
-	const intro = getIntroContext();
 	let subIndex = $state(0);
-
-	onMount(() => {
-		intro.markExplainerVisited('value');
-	});
 </script>
 
-<ExplainerFrame slideCount={3} bind:subIndex corporate={subIndex === 0}>
+<ExplainerFrame topic="value" slideCount={3} bind:subIndex corporate={subIndex === 0}>
 	{#if subIndex === 0}
 		<!-- 4c.1: Plain Ad-Based Model (White-Red-Blue Corporate Theme) -->
 		<div class="space-y-5">
@@ -62,21 +56,11 @@
 				</li>
 			</ul>
 
-			<div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-				<a
-					href="/intro/tools"
-					class="cursor-pointer rounded-full border border-[#1d4ed8]/25 bg-white px-4 py-2.5 text-xs font-medium text-[#1d4ed8] transition hover:bg-[#eff6ff]"
-				>
-					← Back to Tools
-				</a>
-				<button
-					type="button"
-					onclick={() => (subIndex = 1)}
-					class="cursor-pointer rounded-full bg-[#1d4ed8] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#1e40af] sm:text-sm"
-				>
-					Next: Question–Answer Model →
-				</button>
-			</div>
+			<ExplainerFooter
+				corporate
+				nextLabel="Next: Question–Answer Model →"
+				onNext={() => (subIndex = 1)}
+			/>
 		</div>
 	{:else if subIndex === 1}
 		<!-- 4c.2: The Question-Answer Model -->
@@ -135,22 +119,11 @@
 				</li>
 			</ul>
 
-			<div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-				<button
-					type="button"
-					onclick={() => (subIndex = 0)}
-					class="cursor-pointer rounded-full border border-border bg-card px-4 py-2.5 text-xs font-medium text-foreground transition hover:bg-secondary"
-				>
-					← Back
-				</button>
-				<button
-					type="button"
-					onclick={() => (subIndex = 2)}
-					class="cursor-pointer rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 sm:text-sm"
-				>
-					Next: Value Creation →
-				</button>
-			</div>
+			<ExplainerFooter
+				onBack={() => (subIndex = 0)}
+				nextLabel="Next: Value Creation →"
+				onNext={() => (subIndex = 2)}
+			/>
 		</div>
 	{:else}
 		<!-- 4c.3: Democratic Value Creation -->
@@ -203,30 +176,7 @@
 				</li>
 			</ul>
 
-			<div class="flex flex-wrap items-center justify-between gap-2.5 pt-2">
-				<div class="flex items-center gap-2">
-					<button
-						type="button"
-						onclick={() => (subIndex = 1)}
-						class="cursor-pointer rounded-full border border-border bg-card px-4 py-2.5 text-xs font-medium text-foreground transition hover:bg-secondary"
-					>
-						← Back
-					</button>
-					<a
-						href="/intro/tools"
-						class="cursor-pointer rounded-full border border-border bg-card px-4 py-2.5 text-xs font-medium text-foreground transition hover:bg-secondary"
-					>
-						Back to Tools
-					</a>
-				</div>
-				<button
-					type="button"
-					onclick={() => intro.handleSignup()}
-					class="cursor-pointer rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
-				>
-					Join →
-				</button>
-			</div>
+			<ExplainerFooter onBack={() => (subIndex = 1)} showToolsLink />
 		</div>
 	{/if}
 </ExplainerFrame>

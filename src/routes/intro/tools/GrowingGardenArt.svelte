@@ -167,35 +167,36 @@
 		opacity: 1;
 	}
 
-	@keyframes floatMote {
-		0%,
-		100% {
-			transform: translateY(0px) translateX(0px);
-			opacity: 0.35;
-		}
-		50% {
-			transform: translateY(-12px) translateX(5px);
-			opacity: 0.9;
-		}
-	}
-
 	.mote-1 {
-		animation: floatMote 5s ease-in-out infinite;
+		animation: introFloatMote 5s ease-in-out infinite;
 	}
 
 	.mote-2 {
-		animation: floatMote 6.2s ease-in-out 1s infinite;
+		animation: introFloatMote 6.2s ease-in-out 1s infinite;
 	}
 
 	.mote-3 {
-		animation: floatMote 4.6s ease-in-out 2s infinite;
+		animation: introFloatMote 4.6s ease-in-out 2s infinite;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.draw-stem,
+		.grow-leaf,
+		.bloom-flower {
+			transition: none;
+		}
 		.mote-1,
 		.mote-2,
-		.mote-3 {
+		.mote-3,
+		svg.is-active .seed-drop-1,
+		svg.is-active .seed-drop-2,
+		svg.is-active .seed-drop-3 {
 			animation: none;
+		}
+		svg.is-active .seed-drop-1,
+		svg.is-active .seed-drop-2,
+		svg.is-active .seed-drop-3 {
+			opacity: 0.85;
 		}
 	}
 </style>

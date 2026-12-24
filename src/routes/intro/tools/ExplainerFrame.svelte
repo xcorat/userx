@@ -1,10 +1,11 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { getIntroContext } from '../intro-context.svelte';
-	import IntroAmbientSurface from '../IntroAmbientSurface.svelte';
+	import { getIntroContext, type ExplainerTopic } from '../intro-context.svelte';
+	import IntroAmbientSurface from '$lib/components/onboarding/IntroAmbientSurface.svelte';
 
 	interface Props {
+		topic: ExplainerTopic;
 		slideCount?: number;
 		subIndex?: number;
 		corporate?: boolean;
@@ -12,6 +13,7 @@
 	}
 
 	let {
+		topic,
 		slideCount = 1,
 		subIndex = $bindable(0),
 		corporate = false,
@@ -24,6 +26,15 @@
 	let touchStartY = 0;
 	let scrollContainer = $state<HTMLDivElement | null>(null);
 
+	$effect(() => {
+		intro.markExplainerVisited(topic);
+	});
+
+	$effect(() => {
+		void subIndex;
+		if (scrollContainer) scrollContainer.scrollTop = 0;
+	});
+
 	function backToTools() {
 		void goto('/intro/tools', { keepFocus: true, noScroll: true });
 	}
@@ -31,14 +42,12 @@
 	function nextSubSlide() {
 		if (subIndex < slideCount - 1) {
 			subIndex += 1;
-			if (scrollContainer) scrollContainer.scrollTop = 0;
 		}
 	}
 
 	function prevSubSlide() {
 		if (subIndex > 0) {
 			subIndex -= 1;
-			if (scrollContainer) scrollContainer.scrollTop = 0;
 		} else {
 			backToTools();
 		}
@@ -150,7 +159,6 @@
 						type="button"
 						onclick={() => {
 							subIndex = idx;
-							if (scrollContainer) scrollContainer.scrollTop = 0;
 						}}
 						aria-label={`Slide ${idx + 1} of ${slideCount}`}
 						aria-current={subIndex === idx ? 'step' : undefined}

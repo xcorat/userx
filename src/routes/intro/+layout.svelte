@@ -3,11 +3,12 @@
 	import { onDestroy, type Snippet } from 'svelte';
 	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
+	import { INTRO_LAST_SLIDE } from '$lib/config/routes';
 	import { sessionStore } from '$lib/stores/session.svelte';
 	import { setIntroContext } from './intro-context.svelte';
 	import { introSlide } from './intro-transitions';
-	import IntroAmbientSurface from './IntroAmbientSurface.svelte';
-	import IntroHeader from './IntroHeader.svelte';
+	import IntroAmbientSurface from '$lib/components/onboarding/IntroAmbientSurface.svelte';
+	import AraliyaBrandHeader from '$lib/components/onboarding/AraliyaBrandHeader.svelte';
 	import IntroProgressNav from './IntroProgressNav.svelte';
 
 	interface Props {
@@ -16,7 +17,6 @@
 
 	let { children }: Props = $props();
 
-	const LAST_SLIDE = 3;
 	const intro = setIntroContext();
 	let touchStartY = 0;
 
@@ -121,7 +121,7 @@
 			if (current === 2) {
 				event.preventDefault();
 				if (!intro.tryStepForward()) intro.nextSlide();
-			} else if (current < LAST_SLIDE) {
+			} else if (current < INTRO_LAST_SLIDE) {
 				event.preventDefault();
 				intro.nextSlide();
 			}
@@ -157,7 +157,7 @@
 	<IntroAmbientSurface fixed />
 
 	{#if !intro.isExplainerRoute}
-		<IntroHeader
+		<AraliyaBrandHeader
 			extractive={intro.isExtractiveHeader}
 			onBrandClick={() => intro.currentSlide > 0 && intro.goToSlide(0)}
 			onUnlock={() => sessionStore.openUnlockScreen()}

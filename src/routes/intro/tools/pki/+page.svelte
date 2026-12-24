@@ -1,27 +1,21 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { Check } from 'lucide-svelte';
 	import { sessionStore } from '$lib/stores/session.svelte';
-	import { getIntroContext } from '../../intro-context.svelte';
 	import ExplainerFrame from '../ExplainerFrame.svelte';
+	import ExplainerFooter from '../ExplainerFooter.svelte';
 
-	const intro = getIntroContext();
 	let subIndex = $state(0);
 
 	let custodyMode = $derived<'browser-encrypted' | 'manual-no-store'>(
 		sessionStore.custodyMode === 'manual-no-store' ? 'manual-no-store' : 'browser-encrypted'
 	);
 
-	onMount(() => {
-		intro.markExplainerVisited('pki');
-	});
-
 	function selectCustody(mode: 'browser-encrypted' | 'manual-no-store') {
 		sessionStore.setPreferredCustodyMode(mode, true);
 	}
 </script>
 
-<ExplainerFrame slideCount={2} bind:subIndex>
+<ExplainerFrame topic="pki" slideCount={2} bind:subIndex>
 	{#if subIndex === 0}
 		<!-- 4a.1: Simple PKI Explainer -->
 		<div class="space-y-5">
@@ -87,21 +81,10 @@
 				</div>
 			</div>
 
-			<div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-				<a
-					href="/intro/tools"
-					class="cursor-pointer rounded-full border border-border bg-card px-4 py-2.5 text-xs font-medium text-foreground transition hover:bg-secondary"
-				>
-					← Back to Tools
-				</a>
-				<button
-					type="button"
-					onclick={() => (subIndex = 1)}
-					class="cursor-pointer rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 sm:text-sm"
-				>
-					Next: Choose how to save your secret key →
-				</button>
-			</div>
+			<ExplainerFooter
+				nextLabel="Next: Choose how to save your secret key →"
+				onNext={() => (subIndex = 1)}
+			/>
 		</div>
 	{:else}
 		<!-- 4a.2: Secret Key Storage Choice -->
@@ -185,30 +168,7 @@
 				</button>
 			</div>
 
-			<div class="flex flex-wrap items-center justify-between gap-2.5 pt-2">
-				<div class="flex items-center gap-2">
-					<button
-						type="button"
-						onclick={() => (subIndex = 0)}
-						class="cursor-pointer rounded-full border border-border bg-card px-4 py-2.5 text-xs font-medium text-foreground transition hover:bg-secondary"
-					>
-						← Back
-					</button>
-					<a
-						href="/intro/tools"
-						class="cursor-pointer rounded-full border border-border bg-card px-4 py-2.5 text-xs font-medium text-foreground transition hover:bg-secondary"
-					>
-						Back to Tools
-					</a>
-				</div>
-				<button
-					type="button"
-					onclick={() => intro.handleSignup()}
-					class="cursor-pointer rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
-				>
-					Join →
-				</button>
-			</div>
+			<ExplainerFooter onBack={() => (subIndex = 0)} showToolsLink />
 		</div>
 	{/if}
 </ExplainerFrame>

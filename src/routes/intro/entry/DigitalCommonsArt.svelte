@@ -154,86 +154,43 @@
 </svg>
 
 <style>
-	@keyframes slowSpin {
-		from {
-			transform: rotate(0deg);
-		}
-		to {
-			transform: rotate(360deg);
-		}
-	}
-
-	@keyframes pulseHalo {
-		0%,
-		100% {
-			transform: scale(0.95);
-			opacity: 0.22;
-		}
-		50% {
-			transform: scale(1.07);
-			opacity: 0.52;
-		}
-	}
-
-	@keyframes floatMote {
-		0%,
-		100% {
-			transform: translateY(0px) translateX(0px);
-			opacity: 0.35;
-		}
-		50% {
-			transform: translateY(-12px) translateX(5px);
-			opacity: 0.9;
-		}
-	}
-
-	@keyframes gentleBob {
-		0%,
-		100% {
-			transform: translateY(0px);
-		}
-		50% {
-			transform: translateY(-4px);
-		}
-	}
-
 	.spin-slow {
 		transform-origin: 200px 140px;
-		animation: slowSpin 38s linear infinite;
+		animation: introSlowSpin 38s linear infinite;
 	}
 
 	.halo-pulse {
 		transform-origin: 200px 140px;
-		animation: pulseHalo 4.8s ease-in-out infinite;
+		animation: introPulseHalo 4.8s ease-in-out infinite;
 	}
 
 	.halo-pulse-delayed {
 		transform-origin: 200px 140px;
-		animation: pulseHalo 4.8s ease-in-out 1.6s infinite;
+		animation: introPulseHalo 4.8s ease-in-out 1.6s infinite;
 	}
 
 	.human-bob-1 {
-		animation: gentleBob 4s ease-in-out infinite;
+		animation: introGentleBob 4s ease-in-out infinite;
 	}
 
 	.human-bob-2 {
-		animation: gentleBob 4.4s ease-in-out 0.6s infinite;
+		animation: introGentleBob 4.4s ease-in-out 0.6s infinite;
 	}
 
 	.human-bob-3 {
-		animation: gentleBob 3.8s ease-in-out 1.1s infinite;
+		animation: introGentleBob 3.8s ease-in-out 1.1s infinite;
 	}
 
 	.mote-1 {
-		animation: floatMote 5s ease-in-out infinite;
+		animation: introFloatMote 5s ease-in-out infinite;
 	}
 
 	.mote-2 {
-		animation: floatMote 6.2s ease-in-out 1s infinite;
+		animation: introFloatMote 6.2s ease-in-out 1s infinite;
 	}
 
 	.mote-3 {
-		animation: floatMote 4.6s ease-in-out 2s infinite;
+		animation: introFloatMote 4.6s ease-in-out 2s infinite;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

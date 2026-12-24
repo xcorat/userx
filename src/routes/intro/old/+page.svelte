@@ -2,42 +2,24 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { getIntroContext } from '../intro-context.svelte';
-	import IntroAmbientSurface from '../IntroAmbientSurface.svelte';
+	import IntroAmbientSurface from '$lib/components/onboarding/IntroAmbientSurface.svelte';
 	import ExtractiveSiloArt from './ExtractiveSiloArt.svelte';
+	import { HorizontalDragController } from './horizontal-drag.svelte';
 
 	const AUTO_SWIPE_DELAY_MS = 3600;
 	const COMPLETE_SWIPE_MS = 280;
-	const INTERACTIVE_SELECTOR =
-		'button, a, input, textarea, select, label, [role="button"], [data-no-drag]';
 
 	const intro = getIntroContext();
 
 	let ready = $state(false);
 	let stageEl = $state<HTMLDivElement | null>(null);
 	let stageWidth = $state(0);
-	let isDragging = $state(false);
-	let isCompletingDrag = $state(false);
-	let dragProgress = $state(0);
 	let autoSwipeActive = $state(false);
 	let autoRunId = $state(0);
 
 	let autoSwipeTimer: ReturnType<typeof setTimeout> | null = null;
-	let completeTimer: ReturnType<typeof setTimeout> | null = null;
-
-	// Non-reactive pointer drag tracking
-	let activePointerId: number | null = null;
-	let dragStartX = 0;
-	let dragStartY = 0;
-	let dragStartTime = 0;
-	let dragLastX = 0;
-	let dragLastTime = 0;
-	let dragPrevX = 0;
-	let dragPrevTime = 0;
-	let dragAxis: 'pending' | 'horizontal' | 'vertical' = 'pending';
-	let dragFromHandle = false;
 
 	let peekPx = $derived(stageWidth >= 640 ? 64 : 44);
-	let panelAnimated = $derived(!isDragging);
 
 	function clearAutoSwipe() {
 		if (autoSwipeTimer) {
@@ -54,26 +36,31 @@
 		autoSwipeTimer = setTimeout(() => {
 			autoSwipeTimer = null;
 			autoSwipeActive = false;
-			if (!isDragging && !isCompletingDrag) {
+			if (!drag.isDragging && !drag.isCompletingDrag) {
 				intro.nextSlide();
 			}
 		}, AUTO_SWIPE_DELAY_MS);
 	}
 
-	function completeSwipeToNew() {
-		clearAutoSwipe();
-		isDragging = false;
-		isCompletingDrag = true;
-		dragProgress = 1;
-		intro.horizontalDragProgress = 1;
-
-		if (completeTimer) clearTimeout(completeTimer);
-		completeTimer = setTimeout(() => {
-			completeTimer = null;
+	const drag = new HorizontalDragController({
+		getStageEl: () => stageEl,
+		getStageWidth: () => stageWidth,
+		getPeekPx: () => peekPx,
+		isLocked: () => intro.isTransitioning,
+		onInteractionStart: clearAutoSwipe,
+		onProgressChange: (progress) => {
+			intro.horizontalDragProgress = progress;
+		},
+		onNext: () => intro.nextSlide(),
+		onPrev: () => intro.prevSlide(),
+		onCompleteNavigation: () => {
 			intro.suppressNextTransition();
 			void goto('/intro/new', { keepFocus: true, noScroll: true });
-		}, COMPLETE_SWIPE_MS);
-	}
+		},
+		completeDurationMs: COMPLETE_SWIPE_MS
+	});
+
+	let panelAnimated = $derived(!drag.isDragging);
 
 	onMount(() => {
 		const cameFromBefore = intro.previousSlide < 1;
@@ -86,163 +73,19 @@
 		return () => {
 			cancelAnimationFrame(frame);
 			clearAutoSwipe();
-			if (completeTimer) {
-				clearTimeout(completeTimer);
-				completeTimer = null;
-			}
-			intro.horizontalDragProgress = 0;
+			drag.destroy();
 		};
 	});
-
-	function isInteractiveTarget(target: EventTarget | null): boolean {
-		if (!target || !(target instanceof Element)) return false;
-		const matched = target.closest(INTERACTIVE_SELECTOR);
-		return matched !== null && matched !== stageEl;
-	}
-
-	function clampProgress(value: number): number {
-		return Math.max(0, Math.min(1, value));
-	}
-
-	function beginDragTracking(event: PointerEvent, fromHandle: boolean) {
-		const now = performance.now();
-		activePointerId = event.pointerId;
-		dragStartX = dragLastX = dragPrevX = event.clientX;
-		dragStartY = event.clientY;
-		dragStartTime = dragLastTime = dragPrevTime = now;
-		dragFromHandle = fromHandle;
-		dragAxis = fromHandle ? 'horizontal' : 'pending';
-
-		if (fromHandle) {
-			clearAutoSwipe();
-			dragProgress = 0;
-			intro.horizontalDragProgress = 0;
-			isDragging = true;
-			stageEl?.setPointerCapture(event.pointerId);
-		}
-	}
-
-	function handlePointerDown(event: PointerEvent) {
-		if (intro.isTransitioning || isCompletingDrag) return;
-		if (event.pointerType === 'mouse' && event.button !== 0) return;
-		if (isInteractiveTarget(event.target)) return;
-		beginDragTracking(event, false);
-	}
-
-	function handleHandlePointerDown(event: PointerEvent) {
-		event.stopPropagation();
-		if (intro.isTransitioning || isCompletingDrag) return;
-		if (event.pointerType === 'mouse' && event.button !== 0) return;
-		beginDragTracking(event, true);
-	}
-
-	function handleHandleClick(event: MouseEvent) {
-		event.stopPropagation();
-		// Keyboard activation (Enter/Space) fires click with detail === 0.
-		if (event.detail === 0 && !isCompletingDrag) {
-			intro.nextSlide();
-		}
-	}
-
-	function handlePointerMove(event: PointerEvent) {
-		if (activePointerId === null || event.pointerId !== activePointerId) return;
-		const dx = event.clientX - dragStartX;
-		const dy = event.clientY - dragStartY;
-
-		if (dragAxis === 'pending') {
-			if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-			if (Math.abs(dx) > Math.abs(dy) * 1.1) {
-				dragAxis = 'horizontal';
-				clearAutoSwipe();
-				dragProgress = 0;
-				intro.horizontalDragProgress = 0;
-				isDragging = true;
-				stageEl?.setPointerCapture(event.pointerId);
-			} else {
-				dragAxis = 'vertical';
-				return;
-			}
-		}
-
-		if (dragAxis === 'horizontal') {
-			const now = performance.now();
-			dragPrevX = dragLastX;
-			dragPrevTime = dragLastTime;
-			dragLastX = event.clientX;
-			dragLastTime = now;
-			const travel = Math.max(1, stageWidth - peekPx);
-			const next = clampProgress(-dx / travel);
-			dragProgress = next;
-			intro.horizontalDragProgress = next;
-		}
-	}
-
-	function finishPointer(event: PointerEvent, cancelled: boolean) {
-		if (activePointerId === null || event.pointerId !== activePointerId) return;
-		if (stageEl?.hasPointerCapture(event.pointerId)) {
-			stageEl.releasePointerCapture(event.pointerId);
-		}
-
-		const dx = event.clientX - dragStartX;
-		const dy = event.clientY - dragStartY;
-		const now = performance.now();
-		const recentDt = now - dragPrevTime;
-		const vx =
-			recentDt > 0 && recentDt <= 150
-				? (event.clientX - dragPrevX) / recentDt
-				: (event.clientX - dragStartX) / Math.max(1, now - dragStartTime);
-
-		const axis = dragAxis;
-		const fromHandle = dragFromHandle;
-
-		activePointerId = null;
-		dragAxis = 'pending';
-		dragFromHandle = false;
-
-		if (cancelled) {
-			isDragging = false;
-			dragProgress = 0;
-			intro.horizontalDragProgress = 0;
-			return;
-		}
-
-		if (fromHandle && Math.abs(dx) <= 4) {
-			isDragging = false;
-			dragProgress = 0;
-			intro.horizontalDragProgress = 0;
-			intro.nextSlide();
-			return;
-		}
-
-		if (axis === 'horizontal') {
-			if (dragProgress > 0.2 || vx < -0.35) {
-				completeSwipeToNew();
-			} else {
-				isDragging = false;
-				dragProgress = 0;
-				intro.horizontalDragProgress = 0;
-			}
-			return;
-		}
-
-		if (axis === 'vertical') {
-			if (dy < -45) {
-				intro.nextSlide();
-			} else if (dy > 45) {
-				intro.prevSlide();
-			}
-		}
-	}
 </script>
 
 <div
 	bind:this={stageEl}
 	bind:clientWidth={stageWidth}
 	class="horizontal-stage relative h-dvh w-full overflow-hidden"
-	onpointerdown={handlePointerDown}
-	onpointermove={handlePointerMove}
-	onpointerup={(e) => finishPointer(e, false)}
-	onpointercancel={(e) => finishPointer(e, true)}
+	onpointerdown={(e) => drag.handlePointerDown(e)}
+	onpointermove={(e) => drag.handlePointerMove(e)}
+	onpointerup={(e) => drag.finishPointer(e, false)}
+	onpointercancel={(e) => drag.finishPointer(e, true)}
 	ontouchstart={(e) => e.stopPropagation()}
 	ontouchend={(e) => e.stopPropagation()}
 >
@@ -250,9 +93,9 @@
 	<div
 		class="absolute inset-0 z-10"
 		class:horizontal-panel-animated={panelAnimated}
-		class:horizontal-panel-complete={isCompletingDrag}
-		style={isDragging || isCompletingDrag
-			? `transform: translate3d(${-dragProgress * Math.max(1, stageWidth)}px, 0, 0);`
+		class:horizontal-panel-complete={drag.isCompletingDrag}
+		style={drag.isDragging || drag.isCompletingDrag
+			? `transform: translate3d(${-drag.dragProgress * Math.max(1, stageWidth)}px, 0, 0);`
 			: 'transform: translate3d(0%, 0, 0);'}
 	>
 		<div class="bg-glow-corp pointer-events-none absolute inset-0 z-0"></div>
@@ -312,19 +155,19 @@
 	<div
 		class="absolute inset-0 z-20 overflow-visible"
 		class:horizontal-panel-animated={panelAnimated}
-		class:horizontal-panel-complete={isCompletingDrag}
-		style={isDragging || isCompletingDrag
-			? `transform: translate3d(${(1 - dragProgress) * Math.max(1, stageWidth - peekPx)}px, 0, 0);`
+		class:horizontal-panel-complete={drag.isCompletingDrag}
+		style={drag.isDragging || drag.isCompletingDrag
+			? `transform: translate3d(${(1 - drag.dragProgress) * Math.max(1, stageWidth - peekPx)}px, 0, 0);`
 			: 'transform: translate3d(calc(100% - var(--peek-w)), 0, 0);'}
 	>
 		<button
 			type="button"
-			onpointerdown={handleHandlePointerDown}
-			onclick={handleHandleClick}
+			onpointerdown={(e) => drag.handleHandlePointerDown(e)}
+			onclick={(e) => drag.handleHandleClick(e)}
 			aria-label="Swipe left to reveal Digital Public Commons"
 			class="absolute top-1/2 -left-5 z-30 flex h-24 w-10 -translate-y-1/2 cursor-grab flex-col items-center justify-center gap-1.5 rounded-2xl border border-primary/45 bg-card/95 text-primary shadow-lg backdrop-blur-sm transition-[background-color,border-color,opacity] duration-200 hover:border-primary hover:bg-secondary active:cursor-grabbing sm:-left-6 sm:h-28 sm:w-12"
-			class:pointer-events-none={isCompletingDrag}
-			style={`opacity: ${Math.max(0, 1 - dragProgress * 2.4)};`}
+			class:pointer-events-none={drag.isCompletingDrag}
+			style={`opacity: ${Math.max(0, 1 - drag.dragProgress * 2.4)};`}
 		>
 			<svg
 				class="nudge-left h-4 w-4 text-primary"
@@ -345,19 +188,19 @@
 
 		<div
 			class={`relative h-full w-full overflow-hidden bg-background text-foreground transition-[border-radius,box-shadow] duration-300 ${
-				isCompletingDrag
+				drag.isCompletingDrag
 					? 'rounded-none border-l-0 shadow-none'
 					: 'rounded-l-3xl border-l-2 border-primary/40 shadow-[-14px_0_36px_rgba(15,35,71,0.14)]'
 			}`}
 		>
 			<IntroAmbientSurface />
 
-			{#if !isCompletingDrag}
+			{#if !drag.isCompletingDrag}
 				<div
 					aria-hidden="true"
 					class="pointer-events-none absolute top-0 bottom-0 left-0 z-20 w-1 bg-primary/15"
 				>
-					{#if ready && autoSwipeActive && !isDragging}
+					{#if ready && autoSwipeActive && !drag.isDragging}
 						{#key autoRunId}
 							<div class="auto-swipe-fill h-full w-full bg-primary"></div>
 						{/key}

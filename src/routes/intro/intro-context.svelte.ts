@@ -2,6 +2,7 @@ import { getContext, setContext } from 'svelte';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import {
+	INTRO_LAST_SLIDE,
 	INTRO_SLIDE_ROUTES,
 	getIntroSlideFromPath,
 	type IntroSlideIndex
@@ -17,7 +18,6 @@ export interface StepInterceptor {
 }
 
 const INTRO_CONTEXT_KEY = Symbol('intro-context');
-const LAST_SLIDE: IntroSlideIndex = 3;
 
 export class IntroController {
 	previousSlide = $state<IntroSlideIndex>(0);
@@ -136,7 +136,7 @@ export class IntroController {
 	}
 
 	goToSlide(index: number): void {
-		const clamped = Math.max(0, Math.min(LAST_SLIDE, index)) as IntroSlideIndex;
+		const clamped = Math.max(0, Math.min(INTRO_LAST_SLIDE, index)) as IntroSlideIndex;
 		const targetRoute = INTRO_SLIDE_ROUTES[clamped];
 		if (targetRoute && page.url.pathname !== targetRoute) {
 			void goto(targetRoute, { keepFocus: true, noScroll: true });
@@ -144,7 +144,7 @@ export class IntroController {
 	}
 
 	nextSlide(): void {
-		if (this.currentSlide < LAST_SLIDE) {
+		if (this.currentSlide < INTRO_LAST_SLIDE) {
 			this.goToSlide(this.currentSlide + 1);
 		} else {
 			this.handleSignup();

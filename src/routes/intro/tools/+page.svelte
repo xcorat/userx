@@ -2,8 +2,50 @@
 	import { onMount } from 'svelte';
 	import { Check } from 'lucide-svelte';
 	import { sessionStore } from '$lib/stores/session.svelte';
-	import { getIntroContext } from '../intro-context.svelte';
+	import { getIntroContext, type ExplainerTopic } from '../intro-context.svelte';
 	import GrowingGardenArt from './GrowingGardenArt.svelte';
+
+	const TOOL_EXPLAINERS: ReadonlyArray<{
+		topic: ExplainerTopic;
+		href: string;
+		title: string;
+		subtitle: string;
+		hoverBorderClass: string;
+		accentTextClass: string;
+	}> = [
+		{
+			topic: 'pki',
+			href: '/intro/tools/pki',
+			title: 'Explain PKI (Public Key Infrastructure)',
+			subtitle: 'Keys, local signing & secret storage choice',
+			hoverBorderClass: 'hover:border-primary',
+			accentTextClass: 'text-primary'
+		},
+		{
+			topic: 'storage',
+			href: '/intro/tools/storage',
+			title: 'Explain decentralized storage',
+			subtitle: 'Araliya net & encrypted relays',
+			hoverBorderClass: 'hover:border-info',
+			accentTextClass: 'text-info'
+		},
+		{
+			topic: 'value',
+			href: '/intro/tools/value',
+			title: 'Explain Choice-centered value creation',
+			subtitle: 'Question–answer model vs. plain ads',
+			hoverBorderClass: 'hover:border-accent',
+			accentTextClass: 'text-accent'
+		},
+		{
+			topic: 'human',
+			href: '/intro/tools/human',
+			title: 'Explain Human-centered network',
+			subtitle: 'Human vouching, bot resistance & trust-based ejection',
+			hoverBorderClass: 'hover:border-warning',
+			accentTextClass: 'text-warning'
+		}
+	];
 
 	const intro = getIntroContext();
 	let ready = $state(false);
@@ -40,94 +82,29 @@
 
 		<!-- Explainer Topic Links -->
 		<div class="intro-reveal delay-2 mt-4 w-full max-w-md space-y-2 text-left sm:mt-5 sm:space-y-2.5">
-			<a
-				href="/intro/tools/pki"
-				class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-border bg-card/90 px-4 py-2.5 transition hover:border-primary hover:bg-card"
-			>
-				<div class="min-w-0">
-					<p class="text-sm font-semibold text-foreground">
-						Explain PKI (Public Key Infrastructure)
-					</p>
-					<p class="text-xs text-muted-foreground">
-						Keys, local signing &amp; secret storage choice
-					</p>
-				</div>
-				<div class="flex shrink-0 items-center gap-2">
-					{#if custodyChosenInIntro}
-						<span class="rounded-full bg-primary/15 px-2 py-0.5 font-mono text-xs text-primary">
-							{selectedCustodyMode === 'manual-no-store' ? 'Manual Key' : 'Browser Password'}
-						</span>
-					{/if}
-					{#if intro.visitedExplainers.pki}
-						<Check class="h-4 w-4 text-primary" />
-					{:else}
-						<span class="text-sm text-primary">→</span>
-					{/if}
-				</div>
-			</a>
-
-			<a
-				href="/intro/tools/storage"
-				class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-border bg-card/90 px-4 py-2.5 transition hover:border-info hover:bg-card"
-			>
-				<div class="min-w-0">
-					<p class="text-sm font-semibold text-foreground">
-						Explain decentralized storage
-					</p>
-					<p class="text-xs text-muted-foreground">
-						Araliya net &amp; encrypted relays
-					</p>
-				</div>
-				<div class="shrink-0">
-					{#if intro.visitedExplainers.storage}
-						<Check class="h-4 w-4 text-info" />
-					{:else}
-						<span class="text-sm text-info">→</span>
-					{/if}
-				</div>
-			</a>
-
-			<a
-				href="/intro/tools/value"
-				class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-border bg-card/90 px-4 py-2.5 transition hover:border-accent hover:bg-card"
-			>
-				<div class="min-w-0">
-					<p class="text-sm font-semibold text-foreground">
-						Explain Choice-centered value creation
-					</p>
-					<p class="text-xs text-muted-foreground">
-						Question–answer model vs. plain ads
-					</p>
-				</div>
-				<div class="shrink-0">
-					{#if intro.visitedExplainers.value}
-						<Check class="h-4 w-4 text-accent" />
-					{:else}
-						<span class="text-sm text-accent">→</span>
-					{/if}
-				</div>
-			</a>
-
-			<a
-				href="/intro/tools/human"
-				class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-border bg-card/90 px-4 py-2.5 transition hover:border-warning hover:bg-card"
-			>
-				<div class="min-w-0">
-					<p class="text-sm font-semibold text-foreground">
-						Explain Human-centered network
-					</p>
-					<p class="text-xs text-muted-foreground">
-						Human vouching, bot resistance &amp; trust-based ejection
-					</p>
-				</div>
-				<div class="shrink-0">
-					{#if intro.visitedExplainers.human}
-						<Check class="h-4 w-4 text-warning" />
-					{:else}
-						<span class="text-sm text-warning">→</span>
-					{/if}
-				</div>
-			</a>
+			{#each TOOL_EXPLAINERS as item (item.topic)}
+				<a
+					href={item.href}
+					class={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-border bg-card/90 px-4 py-2.5 transition hover:bg-card ${item.hoverBorderClass}`}
+				>
+					<div class="min-w-0">
+						<p class="text-sm font-semibold text-foreground">{item.title}</p>
+						<p class="text-xs text-muted-foreground">{item.subtitle}</p>
+					</div>
+					<div class="flex shrink-0 items-center gap-2">
+						{#if item.topic === 'pki' && custodyChosenInIntro}
+							<span class="rounded-full bg-primary/15 px-2 py-0.5 font-mono text-xs text-primary">
+								{selectedCustodyMode === 'manual-no-store' ? 'Manual Key' : 'Browser Password'}
+							</span>
+						{/if}
+						{#if intro.visitedExplainers[item.topic]}
+							<Check class={`h-4 w-4 ${item.accentTextClass}`} />
+						{:else}
+							<span class={`text-sm ${item.accentTextClass}`}>→</span>
+						{/if}
+					</div>
+				</a>
+			{/each}
 		</div>
 
 		<button

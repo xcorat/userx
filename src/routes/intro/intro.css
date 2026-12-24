@@ -11,25 +11,6 @@
 	overflow: hidden;
 }
 
-.intro-bg-glow {
-	background:
-		radial-gradient(
-			circle at 18% 18%,
-			color-mix(in oklab, var(--illus-green) 20%, transparent),
-			transparent 48%
-		),
-		radial-gradient(
-			circle at 82% 24%,
-			color-mix(in oklab, var(--illus-blue) 16%, transparent),
-			transparent 46%
-		),
-		radial-gradient(
-			circle at 72% 82%,
-			color-mix(in oklab, var(--illus-earth) 14%, transparent),
-			transparent 48%
-		);
-}
-
 .intro-reveal {
 	opacity: 0;
 	transform: translateY(22px);
@@ -64,6 +45,55 @@
 	50% {
 		transform: translateY(6px);
 		opacity: 1;
+	}
+}
+
+@keyframes introSlowSpin {
+	from {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes introPulseHalo {
+	0%,
+	100% {
+		transform: scale(0.95);
+		opacity: 0.22;
+	}
+	50% {
+		transform: scale(1.07);
+		opacity: 0.52;
+	}
+}
+
+@keyframes introGentleBob {
+	0%,
+	100% {
+		transform: translateY(0px);
+	}
+	50% {
+		transform: translateY(-4px);
+	}
+}
+
+@keyframes introFloatMote {
+	0%,
+	100% {
+		transform: translateY(0px) translateX(0px);
+		opacity: 0.35;
+	}
+	50% {
+		transform: translateY(-12px) translateX(5px);
+		opacity: 0.9;
+	}
+}
+
+@keyframes introDashFlow {
+	to {
+		stroke-dashoffset: -48;
 	}
 }
 

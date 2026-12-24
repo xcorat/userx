@@ -3,14 +3,16 @@
 
 	interface Props {
 		extractive?: boolean;
+		unlockLabel?: string;
 		onBrandClick: () => void;
 		onUnlock: () => void;
 		onFeed: () => void;
-		onSkip: () => void;
+		onSkip?: () => void;
 	}
 
 	let {
 		extractive = false,
+		unlockLabel = 'Unlock',
 		onBrandClick,
 		onUnlock,
 		onFeed,
@@ -77,7 +79,7 @@
 						: 'border-primary/35 bg-card/90 text-foreground hover:bg-secondary'
 				}`}
 			>
-				Unlock
+				{unlockLabel}
 			</button>
 		{:else}
 			<button
@@ -93,16 +95,18 @@
 			</button>
 		{/if}
 
-		<button
-			type="button"
-			onclick={onSkip}
-			class={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-				extractive
-					? 'bg-white/90 text-[#334e73] backdrop-blur-sm hover:bg-[#eff6ff] hover:text-[#0f2347]'
-					: 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
-			}`}
-		>
-			Skip intro →
-		</button>
+		{#if onSkip}
+			<button
+				type="button"
+				onclick={onSkip}
+				class={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+					extractive
+						? 'bg-white/90 text-[#334e73] backdrop-blur-sm hover:bg-[#eff6ff] hover:text-[#0f2347]'
+						: 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
+				}`}
+			>
+				Skip intro →
+			</button>
+		{/if}
 	</div>
 </header>

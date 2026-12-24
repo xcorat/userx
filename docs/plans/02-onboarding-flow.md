@@ -42,9 +42,9 @@ flowchart TD
     Unlock -- "Unlock succeeds" --> FinishUnlock
     Unlock -- "Create New Identity" --> S1
 
-    VaultCheck -- "No (new user or manual-only key)" --> S1["OnboardingHeroFlow (welcome): 3 Scroll-Up Animated Hero Slides (Digital Commons → P2P Sovereignty → Planting Seeds)"]
+    VaultCheck -- "No (new user or manual-only key)" --> S1["/intro/* routes (welcome): Animated Hero Intro (/intro/entry → /intro/old → /intro/new → /intro/tools)"]
     S1 -- "Unlock" --> Unlock
-    S1 -- "Scroll / Skip intro → Slide 3" --> S3["Step 1 / 8: Your Lock & Key (keypair · KeypairCustodyScreen)"]
+    S1 -- "Join / Skip intro → /signup" --> S3["Step 1 / 8: Your Lock & Key (keypair · KeypairCustodyScreen)"]
     S3 -- "Default: Set Password / Alt: Store secret manually" --> S4["Step 2 / 8: Join araliya-net Human Vouch (vouch)"]
     S4 -- "Stage token, relay vouch, or Genesis/Open relay" --> S5["Step 3 / 8: Claim Your Handle (handle)"]
     S4 -- "Continue While Waiting (72h / ?voucher=)" --> S5
@@ -168,7 +168,7 @@ Inspection of `/data/p2p/araliya-net/data/araliya-relay/store.db` confirms the `
 | :--- | :--- | :--- | :--- | :--- |
 | **Returning Gate** | `unlock` *(when `!isLoggedIn && hasVault`)* | `UnlockRecoverScreen.svelte` | `sessionStore.unlockWithPassword`, `unlockWithKeyInput` | Switch to *"Paste Key / Recover"* or *"New Digital Gardener? Plant Your Roots"* (`welcome`) |
 | **Header Control** | *(Shared, Steps 2–8)* | `RelayStatusPill.svelte` | `sessionStore.refreshRelayStatus`, `setManualRelayOverride`, `clearManualRelayOverride` | Toggle Direct Iroh `EndpointId` / relay URLs override drawer |
-| **Hero Intro (Slides 0–2)** | `'welcome'` | `OnboardingHeroFlow.svelte` | Full-bleed (`100vw × 100dvh`) scroll-up track with 3 animated SVG heroes (*Digital Commons*, *P2P Sovereignty*, *Planting Seeds*) | `Unlock` pill → `UnlockRecoverScreen`; `Skip intro →` / scroll up → Slide 3 (`keypair`) |
+| **Hero Intro (Slides 0–3)** | `'welcome'` | `src/routes/intro/*` | Full-bleed (`100vw × 100dvh`) intro routes (`/intro/entry`, `/intro/old`, `/intro/new`, `/intro/tools` with 4 explainers: PKI, storage, value, human-centered network) | `Unlock` pill → `/login`; **Join** / `Skip intro →` → `/signup` (`keypair`) |
 | **Step 1 / 8 (Slide 3)** | `'keypair'` | `KeypairCustodyScreen.svelte` | `generateKeypair`, `exportRecoveryKey`; Default: single password + `createVaultJson`; Manual: `unlockWithSecretKey` + `saveQuickUnlockSecret` only | `↑ Replay intro` → Slide 0 (`welcome`); inline toggle `Store secret manually →`; relay settings gear |
 | **Step 2 / 8** | `'vouch'` | `HumanVouchScreen.svelte` | Check `checkInitialVouch`, auto `submitVouchRequest` on `?voucher=`, auto `requestGenesisVouch` (if HTTP `--genesis`), `inspectVouchTokenAsync` (`decodeVouchCard`), or `startPendingVouchWindow` | `← Back` → `'keypair'` (Slide 3); **Continue Onboarding While Waiting (72h)** → `'handle'` |
 | **Vouch Expired Gate** | `'vouch-expired'` | `VouchExpiredScreen.svelte` | Shown when 72h pending window expires or is declined (vault & staged handle preserved); `checkAndAutoCompleteVouch`, inline token paste, `restartVouchFlowFromExpired` | **Start a New Vouch Request** → `'vouch'` |
@@ -217,8 +217,8 @@ Inspection of `/data/p2p/araliya-net/data/araliya-relay/store.db` confirms the `
    - Compact reusable header component used across `UnlockRecoverScreen` and Steps 2–8.
 8. **`src/lib/components/onboarding/UnlockRecoverScreen.svelte`**
    - Handles returning `Unlock` (when `hasVault`), `Paste Key / Recover` (`araliya-recovery:v1:...` or raw base64 secret key, with optional *"Save as local encrypted vault"* toggle vs. session-only unlock), and a `"New here? Start onboarding"` button routing to `'welcome'`.
-9. **`src/lib/components/onboarding/OnboardingHeroFlow.svelte` *(Slides 0–3, full-bleed `100vw × 100dvh`)***
-   - Renders the 3 animated SVG hero slides (*Digital Commons*, *Peer-to-Peer Sovereignty*, *Planting the Seeds*) in a vertical scroll-up track driven by wheel, touch swipe-up, keyboard, or dot indicators, stopping on Slide 3 (`KeypairCustodyScreen`) with minimal `Unlock` and `Skip intro →` controls.
+9. **`src/routes/intro/*` *(full-bleed `100vw × 100dvh` intro routes + tool explainers)***
+   - Renders the animated SVG intro routes (`/intro/entry`, `/intro/old`, `/intro/new`, `/intro/tools` with `/pki`, `/storage`, `/value`, and `/human` explainers) driven by wheel, touch swipe, keyboard, or dot indicators, with `Unlock`, `Skip intro →`, and a prominent **Join** CTA leading to `/signup` (`KeypairCustodyScreen`).
 10. **`src/lib/components/onboarding/KeypairCustodyScreen.svelte` *(Step 1 / 8 · Slide 3)***
     - Botanical `Your Lock & Key` card showing Public Key (`Lock`), maskable Private Recovery Key (`Key`, `[Reveal]`, `[Copy]`), single local password input (min 8 chars) with reveal toggle, **`Store secret manually →`** link, compact relay override gear, and `↑ Replay intro` button.
 11. **`src/lib/components/onboarding/HumanVouchScreen.svelte` *(Step 2 / 8)***

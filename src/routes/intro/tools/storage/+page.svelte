@@ -1,16 +1,9 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { getIntroContext } from '../../intro-context.svelte';
 	import ExplainerFrame from '../ExplainerFrame.svelte';
-
-	const intro = getIntroContext();
-
-	onMount(() => {
-		intro.markExplainerVisited('storage');
-	});
+	import ExplainerFooter from '../ExplainerFooter.svelte';
 </script>
 
-<ExplainerFrame slideCount={1}>
+<ExplainerFrame topic="storage" slideCount={1}>
 	<div class="space-y-5">
 		<div class="space-y-2 text-center">
 			<p class="font-mono text-xs font-medium tracking-[0.22em] text-info uppercase">
@@ -75,20 +68,6 @@
 			</li>
 		</ul>
 
-		<div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-			<a
-				href="/intro/tools"
-				class="cursor-pointer rounded-full border border-border bg-card px-4 py-2.5 text-xs font-medium text-foreground transition hover:bg-secondary"
-			>
-				← Back to Tools
-			</a>
-			<button
-				type="button"
-				onclick={() => intro.handleSignup()}
-				class="cursor-pointer rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
-			>
-				Join →
-			</button>
-		</div>
+		<ExplainerFooter />
 	</div>
 </ExplainerFrame>

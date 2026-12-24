@@ -55,12 +55,6 @@
 </svg>
 
 <style>
-	@keyframes dashFlow {
-		to {
-			stroke-dashoffset: -48;
-		}
-	}
-
 	@keyframes nodeGlow {
 		0%,
 		100% {
@@ -75,12 +69,12 @@
 
 	.mesh-flow {
 		stroke-dasharray: 6 10;
-		animation: dashFlow 2.6s linear infinite;
+		animation: introDashFlow 2.6s linear infinite;
 	}
 
 	.mesh-flow-reverse {
 		stroke-dasharray: 5 11;
-		animation: dashFlow 3.2s linear infinite reverse;
+		animation: introDashFlow 3.2s linear infinite reverse;
 	}
 
 	.peer-core {

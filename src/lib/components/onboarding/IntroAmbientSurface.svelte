@@ -21,3 +21,24 @@
 	{/if}
 	<div class="intro-bg-glow absolute inset-0"></div>
 </div>
+
+<style>
+	.intro-bg-glow {
+		background:
+			radial-gradient(
+				circle at 18% 18%,
+				color-mix(in oklab, var(--illus-green) 20%, transparent),
+				transparent 48%
+			),
+			radial-gradient(
+				circle at 82% 24%,
+				color-mix(in oklab, var(--illus-blue) 16%, transparent),
+				transparent 46%
+			),
+			radial-gradient(
+				circle at 72% 82%,
+				color-mix(in oklab, var(--illus-earth) 14%, transparent),
+				transparent 48%
+			);
+	}
+</style>

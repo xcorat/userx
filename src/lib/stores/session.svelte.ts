@@ -154,20 +154,6 @@ class SessionStore {
 	isVouchExpired = $derived(this.admissionStatus === 'expired');
 	vouchExpiresAtMs = $derived(this.pendingVouchRequest?.expiresAtMs ?? null);
 
-	isHeroOnboarding = $derived.by(() => {
-		if (!this.isInitialized) return false;
-		if (!this.isLoggedIn) {
-			if (
-				this.wantsUnlockScreen ||
-				(this.hasVault && !PRE_AUTH_STEPS.has(this.onboardingStep))
-			) {
-				return false;
-			}
-			return true;
-		}
-		return this.onboardingStep === 'welcome' || this.onboardingStep === 'keypair';
-	});
-
 	constructor() {
 		if (browser) {
 			void this.initialize();

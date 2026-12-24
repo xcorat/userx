@@ -93,68 +93,31 @@
 </svg>
 
 <style>
-	@keyframes slowSpin {
-		from {
-			transform: rotate(0deg);
-		}
-		to {
-			transform: rotate(360deg);
-		}
-	}
-
-	@keyframes pulseHalo {
-		0%,
-		100% {
-			transform: scale(0.95);
-			opacity: 0.22;
-		}
-		50% {
-			transform: scale(1.07);
-			opacity: 0.52;
-		}
-	}
-
-	@keyframes gentleBob {
-		0%,
-		100% {
-			transform: translateY(0px);
-		}
-		50% {
-			transform: translateY(-4px);
-		}
-	}
-
-	@keyframes dashFlow {
-		to {
-			stroke-dashoffset: -48;
-		}
-	}
-
 	.spin-slow {
 		transform-origin: 200px 135px;
-		animation: slowSpin 38s linear infinite;
+		animation: introSlowSpin 38s linear infinite;
 	}
 
 	.halo-pulse {
 		transform-origin: 200px 135px;
-		animation: pulseHalo 4.8s ease-in-out infinite;
+		animation: introPulseHalo 4.8s ease-in-out infinite;
 	}
 
 	.human-bob-1 {
-		animation: gentleBob 4s ease-in-out infinite;
+		animation: introGentleBob 4s ease-in-out infinite;
 	}
 
 	.human-bob-2 {
-		animation: gentleBob 4.4s ease-in-out 0.6s infinite;
+		animation: introGentleBob 4.4s ease-in-out 0.6s infinite;
 	}
 
 	.human-bob-3 {
-		animation: gentleBob 3.8s ease-in-out 1.1s infinite;
+		animation: introGentleBob 3.8s ease-in-out 1.1s infinite;
 	}
 
 	.mesh-flow {
 		stroke-dasharray: 6 10;
-		animation: dashFlow 2.6s linear infinite;
+		animation: introDashFlow 2.6s linear infinite;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
