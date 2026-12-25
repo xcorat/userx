@@ -292,3 +292,55 @@ export interface ThemeConfig {
 	swatches: ThemeSwatches;
 	cssVars: Record<string, string>;
 }
+
+// ============================================================================
+// Channels & Campaigns
+// ============================================================================
+
+export type ChannelStatus = 'active' | 'archived';
+export type CampaignStatus = 'draft' | 'active' | 'closed';
+
+export interface ChannelItem {
+	slug: string;
+	domain: string;
+	title: string;
+	description: string;
+	introMarkdown: string;
+	ownerPubkey: string;
+	uiHint: string | null;
+	status: ChannelStatus;
+	createdAtMs: number;
+	updatedAtMs: number;
+}
+
+export interface CampaignStep {
+	position: number;
+	questionCid: string;
+	required: boolean;
+	prerequisiteCids: string[];
+	unlockConditionJson: string | null;
+}
+
+export interface CampaignSummary {
+	id: string;
+	slug: string;
+	title: string;
+	description: string;
+	introMarkdown: string;
+	status: CampaignStatus;
+	authorPubkey: string;
+	steps: CampaignStep[];
+	createdAtMs: number;
+	updatedAtMs: number;
+}
+
+export interface CampaignFlow {
+	campaign: CampaignSummary;
+	questions: QuestionItem[];
+}
+
+export interface ChannelQuestionResult {
+	questionCid: string;
+	totalResponses: number;
+	counts: Record<string, number>;
+}

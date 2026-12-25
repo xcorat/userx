@@ -21,6 +21,10 @@ export class AraliyaWasmApp {
    */
   poolStats(): Promise<any>;
   /**
+   * Fetch a single channel's metadata (including `intro_markdown`). Returns object or `null`.
+   */
+  getChannel(slug: string): Promise<any>;
+  /**
    * Poll relay events after `since_seq` matching `topics` (`EventTopic[]` or JSON string: `"Root"`, `{ User: ... }`, `{ Item: ... }`, `{ Namespace: [...] }`, `{ Domain: { domain, channel } }`). Returns `{ events, nextSeq }`.
    */
   pollEvents(since_seq: number, topics: any, limit: number): Promise<any>;
@@ -40,6 +44,10 @@ export class AraliyaWasmApp {
    * Read and decrypt a document from a `Group` scope. Returns `Uint8Array` or `null`.
    */
   getGroupDoc(group_pubkey: string, namespace_id: string, doc_namespace: string, key: Uint8Array): Promise<any>;
+  /**
+   * List registered channels from `store.db`. Returns `{ items, nextCursor }`.
+   */
+  listChannels(domain?: string | null, status?: string | null, limit?: number | null, cursor?: string | null): Promise<any>;
   /**
    * Encrypt and write a document value inside a `Group` scope (`group_pubkey`, `namespace_id`, `doc_namespace`, `key`).
    */
@@ -141,6 +149,10 @@ export class AraliyaWasmApp {
    */
   sealLocalDraft(plaintext_json: string): Promise<any>;
   /**
+   * Fetch a hydrated campaign flow (`{ campaign, questions }`) from a channel DB, or `null`.
+   */
+  getCampaignFlow(channel_slug: string, id_or_slug: string): Promise<any>;
+  /**
    * Return all hidden-item rows from the unlocked user's private store.
    */
   listHiddenItems(): Promise<any>;
@@ -181,9 +193,9 @@ export class AraliyaWasmApp {
    */
   qnaListQuestions(filter: any): Promise<any>;
   /**
-   * Start a background cursor event poller (defaults to `3000` ms interval; auto-pauses while `document.hidden` is `true`). `topics` uses the `EventTopic[]` format; returns a `WasmEventPoller` handle.
+   * Start a background cursor event poller (defaults to `3000` ms interval; auto-pauses while `document.hidden` is `true`). `topics` uses the `EventTopic[]` format; optional `channel` targets a channel DB's isolated event log.
    */
-  startEventPoller(topics: any, interval_ms: number | null | undefined, on_batch: Function, on_error?: Function | null): Promise<any>;
+  startEventPoller(topics: any, interval_ms: number | null | undefined, on_batch: Function, on_error?: Function | null, channel?: string | null): Promise<any>;
   /**
    * Incrementally sync up to 200 encrypted rows into the in-memory cache for `table_name` in `UserPrivate`. Returns `{ applied, latestSeq }`.
    */
@@ -196,6 +208,10 @@ export class AraliyaWasmApp {
    * Check whether a valid `InitialApproval` vouch exists on the relay for the unlocked user. Returns the vouch info object or `null`.
    */
   checkInitialVouch(): Promise<any>;
+  /**
+   * Fetch aggregated results for a question inside a channel DB.
+   */
+  getChannelResults(channel_slug: string, question_cid_hex: string): Promise<any>;
   /**
    * Fetch the published `PublicManifest` for `user_pubkey` (or `null`).
    */
@@ -237,6 +253,10 @@ export class AraliyaWasmApp {
    */
   getUserPreferences(): Promise<any>;
   /**
+   * Submit a response to a question inside a channel DB.
+   */
+  putChannelResponse(channel_slug: string, question_cid_hex: string, selected_leaf_hexes: any): Promise<any>;
+  /**
    * Publish a signed `EndpointBinding` mapping the unlocked user to a JSON array of endpoint address strings at monotonic `seq`.
    */
   putEndpointBinding(endpoints_json: string, seq: number): Promise<any>;
@@ -249,9 +269,25 @@ export class AraliyaWasmApp {
    */
   dismissVouchRequest(subject_pubkey: string): Promise<any>;
   /**
+   * List comments on a question inside a channel DB. Returns `{ items, nextCursor }`.
+   */
+  listChannelComments(channel_slug: string, question_cid_hex: string, limit?: number | null, cursor?: string | null): Promise<any>;
+  /**
+   * Post a comment on a question inside a channel DB.
+   */
+  createChannelComment(channel_slug: string, question_cid_hex: string, body: string): Promise<any>;
+  /**
    * Return cached decrypted rows for `table_name` in `UserPrivate` as `{ rowIdHex, payloadUtf8, payloadBase64 }[]`.
    */
   getPrivateTableRows(table_name: string): Promise<any>;
+  /**
+   * List campaigns inside a routed channel DB. Returns `{ items, nextCursor }`.
+   */
+  listChannelCampaigns(channel_slug: string, status?: string | null, limit?: number | null, cursor?: string | null): Promise<any>;
+  /**
+   * List questions stored inside a specific channel DB. Returns `{ items, nextCursor }`.
+   */
+  listChannelQuestions(channel_slug: string, filter_js: any): Promise<any>;
   /**
    * List vouch requests submitted by the unlocked user. Returns an array of `VouchRequest` objects.
    */
@@ -268,6 +304,10 @@ export class AraliyaWasmApp {
    * Export recovery key & base64 secret key from the unlocked in-memory `UserSession`.
    */
   exportRecoveryPayload(): Promise<any>;
+  /**
+   * Fetch the unlocked user's own response to a question inside a channel DB, or `null`.
+   */
+  getMyChannelResponse(channel_slug: string, question_cid_hex: string): Promise<any>;
   /**
    * Publish a signed `PublicManifest` with `PublicProfileSummary` JSON and a `{ [name]: value }` namespaces map JSON. Returns the manifest.
    */
@@ -529,13 +569,18 @@ export interface InitOutput {
   readonly araliyawasmapp_checkInitialVouch: (a: number) => number;
   readonly araliyawasmapp_completeOnboardingStep: (a: number, b: number, c: number, d: number, e: number, f: number) => number;
   readonly araliyawasmapp_connect: (a: number) => number;
+  readonly araliyawasmapp_createChannelComment: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
   readonly araliyawasmapp_createGroup: (a: number, b: number, c: number) => number;
   readonly araliyawasmapp_dismissVouchRequest: (a: number, b: number, c: number) => number;
   readonly araliyawasmapp_eventHeadSeq: (a: number, b: number) => number;
   readonly araliyawasmapp_exportRecoveryPayload: (a: number) => number;
+  readonly araliyawasmapp_getCampaignFlow: (a: number, b: number, c: number, d: number, e: number) => number;
+  readonly araliyawasmapp_getChannel: (a: number, b: number, c: number) => number;
+  readonly araliyawasmapp_getChannelResults: (a: number, b: number, c: number, d: number, e: number) => number;
   readonly araliyawasmapp_getEndpointBinding: (a: number, b: number, c: number) => number;
   readonly araliyawasmapp_getGroupBlob: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
   readonly araliyawasmapp_getGroupDoc: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => number;
+  readonly araliyawasmapp_getMyChannelResponse: (a: number, b: number, c: number, d: number, e: number) => number;
   readonly araliyawasmapp_getOnboardingState: (a: number) => number;
   readonly araliyawasmapp_getPrivateBlob: (a: number, b: number, c: number) => number;
   readonly araliyawasmapp_getPrivateDoc: (a: number, b: number, c: number, d: number, e: number) => number;
@@ -553,6 +598,10 @@ export interface InitOutput {
   readonly araliyawasmapp_identity: (a: number, b: number) => void;
   readonly araliyawasmapp_issueVouchCard: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => number;
   readonly araliyawasmapp_issueVouchCert: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
+  readonly araliyawasmapp_listChannelCampaigns: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => number;
+  readonly araliyawasmapp_listChannelComments: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => number;
+  readonly araliyawasmapp_listChannelQuestions: (a: number, b: number, c: number, d: number) => number;
+  readonly araliyawasmapp_listChannels: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => number;
   readonly araliyawasmapp_listHiddenItems: (a: number) => number;
   readonly araliyawasmapp_listIncomingVouchRequests: (a: number) => number;
   readonly araliyawasmapp_listMyGroups: (a: number) => number;
@@ -564,6 +613,7 @@ export interface InitOutput {
   readonly araliyawasmapp_pollEvents: (a: number, b: number, c: number, d: number) => number;
   readonly araliyawasmapp_poolStats: (a: number) => number;
   readonly araliyawasmapp_publishPublicManifest: (a: number, b: number, c: number, d: number, e: number) => number;
+  readonly araliyawasmapp_putChannelResponse: (a: number, b: number, c: number, d: number, e: number, f: number) => number;
   readonly araliyawasmapp_putEndpointBinding: (a: number, b: number, c: number, d: number) => number;
   readonly araliyawasmapp_putGroupBlob: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
   readonly araliyawasmapp_putGroupCrdt: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => number;
@@ -593,7 +643,7 @@ export interface InitOutput {
   readonly araliyawasmapp_sealLocalDraft: (a: number, b: number, c: number) => number;
   readonly araliyawasmapp_setProfileField: (a: number, b: number, c: number, d: number, e: number, f: number) => number;
   readonly araliyawasmapp_setUserPreference: (a: number, b: number, c: number, d: number, e: number) => number;
-  readonly araliyawasmapp_startEventPoller: (a: number, b: number, c: number, d: number, e: number) => number;
+  readonly araliyawasmapp_startEventPoller: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
   readonly araliyawasmapp_submitOpenVouchRequest: (a: number, b: number, c: number, d: number) => number;
   readonly araliyawasmapp_submitVouch: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
   readonly araliyawasmapp_submitVouchCard: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => number;
@@ -651,21 +701,21 @@ export interface InitOutput {
   readonly intounderlyingsource_cancel: (a: number) => void;
   readonly intounderlyingsource_pull: (a: number, b: number) => number;
   readonly ring_core_0_17_14__bn_mul_mont: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
-  readonly __wasm_bindgen_func_elem_8102: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8093: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9997: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_9952: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9216: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9197: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_16643: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_16627: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9273: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9242: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_4900: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_4358: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_16584: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_16567: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_19774: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_10230: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_10185: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_5133: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_4591: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_16817: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_16800: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9506: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9475: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9449: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9430: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_16876: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_16860: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8335: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8326: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_20010: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

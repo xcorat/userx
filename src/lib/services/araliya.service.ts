@@ -9,6 +9,13 @@ import {
 	parsePeerList
 } from '$lib/config/genesis.config';
 import type {
+	CampaignFlow,
+	CampaignStatus,
+	CampaignStep,
+	CampaignSummary,
+	ChannelItem,
+	ChannelQuestionResult,
+	ChannelStatus,
 	DirectoryUser,
 	FieldVisibility,
 	GeneratedKeypair,
@@ -1185,6 +1192,162 @@ class AraliyaService {
 		} finally {
 			this.poller = null;
 		}
+	}
+
+	// ========================================================================
+	// Channels & Campaigns
+	// ========================================================================
+
+	private mapWireChannel(raw: Record<string, unknown>): ChannelItem {
+		const ownerRaw = raw.owner_pubkey;
+		const ownerPubkey = Array.isArray(ownerRaw) ? bytesToHex(ownerRaw) : String(ownerRaw ?? '');
+		const statusStr = String(raw.status ?? 'Active').toLowerCase();
+		return {
+			slug: String(raw.slug ?? ''),
+			domain: String(raw.domain ?? 'qna'),
+			title: String(raw.title ?? raw.slug ?? ''),
+			description: String(raw.description ?? ''),
+			introMarkdown: String(raw.intro_markdown ?? ''),
+			ownerPubkey,
+			uiHint: typeof raw.ui_hint === 'string' ? raw.ui_hint : null,
+			status: (statusStr === 'archived' ? 'archived' : 'active') as ChannelStatus,
+			createdAtMs: Number(raw.created_at_ms ?? 0),
+			updatedAtMs: Number(raw.updated_at_ms ?? 0)
+		};
+	}
+
+	private mapWireCampaign(raw: Record<string, unknown>): CampaignSummary {
+		const statusStr = String(raw.status ?? 'Active').toLowerCase();
+		const authorRaw = raw.author_pubkey;
+		const authorPubkey = Array.isArray(authorRaw) ? bytesToHex(authorRaw) : String(authorRaw ?? '');
+		const rawSteps = Array.isArray(raw.steps) ? (raw.steps as Array<Record<string, unknown>>) : [];
+		const steps: CampaignStep[] = rawSteps.map((s) => ({
+			position: Number(s.position ?? 0),
+			questionCid: Array.isArray(s.question_cid)
+				? bytesToHex(s.question_cid)
+				: String(s.question_cid ?? ''),
+			required: Boolean(s.required ?? true),
+			prerequisiteCids: Array.isArray(s.prerequisite_cids)
+				? (s.prerequisite_cids as unknown[]).map((c) =>
+						Array.isArray(c) ? bytesToHex(c) : String(c ?? '')
+					)
+				: [],
+			unlockConditionJson:
+				typeof s.unlock_condition_json === 'string' ? s.unlock_condition_json : null
+		}));
+		return {
+			id: String(raw.id ?? ''),
+			slug: String(raw.slug ?? ''),
+			title: String(raw.title ?? ''),
+			description: String(raw.description ?? ''),
+			introMarkdown: String(raw.intro_markdown ?? ''),
+			status: (statusStr === 'draft' || statusStr === 'closed'
+				? statusStr
+				: 'active') as CampaignStatus,
+			authorPubkey,
+			steps,
+			createdAtMs: Number(raw.created_at_ms ?? 0),
+			updatedAtMs: Number(raw.updated_at_ms ?? 0)
+		};
+	}
+
+	async listChannels(status: ChannelStatus = 'active'): Promise<ChannelItem[]> {
+		const app = await this.ensureConnected();
+		const res = (await app.listChannels(null, status, 100, null)) as {
+			items?: Array<Record<string, unknown>>;
+		};
+		return (res.items ?? []).map((item) => this.mapWireChannel(item));
+	}
+
+	async getChannel(slug: string): Promise<ChannelItem | null> {
+		const app = await this.ensureConnected();
+		const raw = (await app.getChannel(slug)) as Record<string, unknown> | null;
+		return raw ? this.mapWireChannel(raw) : null;
+	}
+
+	async listChannelCampaigns(
+		channelSlug: string,
+		status: CampaignStatus = 'active'
+	): Promise<CampaignSummary[]> {
+		const app = await this.ensureConnected();
+		const res = (await app.listChannelCampaigns(channelSlug, status, 100, null)) as {
+			items?: Array<Record<string, unknown>>;
+		};
+		return (res.items ?? []).map((item) => this.mapWireCampaign(item));
+	}
+
+	async getCampaignFlow(channelSlug: string, idOrSlug: string): Promise<CampaignFlow | null> {
+		const app = await this.ensureConnected();
+		const raw = (await app.getCampaignFlow(channelSlug, idOrSlug)) as {
+			campaign: Record<string, unknown>;
+			questions: WireQuestionDto[];
+		} | null;
+		if (!raw) return null;
+		const campaign = this.mapWireCampaign(raw.campaign);
+		const questions: QuestionItem[] = [];
+		for (const q of raw.questions ?? []) {
+			if (q.status === 'Redacted' || !q.text) continue;
+			const cidHex = bytesToHex(q.cid);
+			const answers = q.answers ?? [];
+			const options: QuestionOption[] = await Promise.all(
+				answers.map(async (ansText, idx) => ({
+					id: `opt-${idx}`,
+					text: ansText,
+					leafHex: await this.answerLeafHex(ansText)
+				}))
+			);
+			questions.push({
+				cid: cidHex,
+				text: q.text,
+				options,
+				multiple: q.multiple,
+				ownerType: 'genesis',
+				authorPubkeyHex: bytesToHex(q.author_pubkey),
+				authorHandle: 'channel',
+				scope: 'pub',
+				defaultPublic: true,
+				communityCounts: {}
+			});
+		}
+		return { campaign, questions };
+	}
+
+	async putChannelResponse(
+		channelSlug: string,
+		questionCidHex: string,
+		selectedLeafHexes: string[]
+	): Promise<void> {
+		const app = await this.ensureConnected();
+		await app.putChannelResponse(channelSlug, questionCidHex, selectedLeafHexes);
+	}
+
+	async getMyChannelResponse(
+		channelSlug: string,
+		questionCidHex: string
+	): Promise<string[] | null> {
+		const app = await this.ensureConnected();
+		const raw = (await app.getMyChannelResponse(channelSlug, questionCidHex)) as {
+			selected?: number[][];
+		} | null;
+		if (!raw || !Array.isArray(raw.selected)) return null;
+		return raw.selected.map((bytes) => bytesToHex(bytes));
+	}
+
+	async getChannelResults(
+		channelSlug: string,
+		questionCidHex: string
+	): Promise<ChannelQuestionResult> {
+		const app = await this.ensureConnected();
+		const raw = (await app.getChannelResults(channelSlug, questionCidHex)) as WireResultsDto;
+		const counts: Record<string, number> = {};
+		for (const [leafBytes, count] of raw.counts ?? []) {
+			counts[bytesToHex(leafBytes)] = count;
+		}
+		return {
+			questionCid: bytesToHex(raw.question_cid),
+			totalResponses: raw.total_responses ?? 0,
+			counts
+		};
 	}
 }
 
