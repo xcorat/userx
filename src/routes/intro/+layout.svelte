@@ -7,8 +7,8 @@
 	import { sessionStore } from '$lib/stores/session.svelte';
 	import { setIntroContext } from './intro-context.svelte';
 	import { introSlide } from './intro-transitions';
-	import IntroAmbientSurface from '$lib/components/onboarding/IntroAmbientSurface.svelte';
-	import AraliyaBrandHeader from '$lib/components/onboarding/AraliyaBrandHeader.svelte';
+	import IntroAmbientSurface from '$lib/components/layout/IntroAmbientSurface.svelte';
+	import AraliyaBrandHeader from '$lib/components/layout/AraliyaBrandHeader.svelte';
 	import IntroProgressNav from './IntroProgressNav.svelte';
 
 	interface Props {

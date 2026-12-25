@@ -6,7 +6,7 @@ import type { ManualRelayOverride } from '$lib/types';
 const staticEnv = staticPublicEnv as Record<string, string | undefined>;
 const MANUAL_RELAY_STORAGE_KEY = 'userx_relay_override_v1';
 
-export const DEFAULT_VOUCH_REQUEST_TTL_MS = 72 * 60 * 60 * 1000;
+const DEFAULT_VOUCH_REQUEST_TTL_MS = 72 * 60 * 60 * 1000;
 
 export function getVouchRequestTtlMs(): number {
 	const raw = readPublicEnv('PUBLIC_VOUCH_REQUEST_TTL_MS');
@@ -144,5 +144,3 @@ export function clearManualRelayOverride(): void {
 	if (!browser) return;
 	localStorage.removeItem(MANUAL_RELAY_STORAGE_KEY);
 }
-
-export const RELAY_BASE_URL = getDefaultRelayHttpUrl();

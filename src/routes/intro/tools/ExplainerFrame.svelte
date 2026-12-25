@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { getIntroContext, type ExplainerTopic } from '../intro-context.svelte';
-	import IntroAmbientSurface from '$lib/components/onboarding/IntroAmbientSurface.svelte';
+	import IntroAmbientSurface from '$lib/components/layout/IntroAmbientSurface.svelte';
 
 	interface Props {
 		topic: ExplainerTopic;

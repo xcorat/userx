@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { getIntroContext } from '../intro-context.svelte';
-	import IntroAmbientSurface from '$lib/components/onboarding/IntroAmbientSurface.svelte';
+	import IntroAmbientSurface from '$lib/components/layout/IntroAmbientSurface.svelte';
 	import ExtractiveSiloArt from './ExtractiveSiloArt.svelte';
 	import { HorizontalDragController } from './horizontal-drag.svelte';
 

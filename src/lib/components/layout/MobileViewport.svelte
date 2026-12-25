@@ -4,7 +4,7 @@
 	import { sessionStore } from '$lib/stores/session.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import PendingVouchBanner from '$lib/components/onboarding/PendingVouchBanner.svelte';
+	import PendingVouchBanner from '$lib/components/vouch/PendingVouchBanner.svelte';
 	import { Flame, LayoutDashboard, Users } from 'lucide-svelte';
 
 	interface Props {

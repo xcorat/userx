@@ -8,9 +8,6 @@ const IDB_NAME = 'araliya_userx_keys';
 const IDB_VERSION = 3;
 const IDB_STORE = 'session_keys';
 const IDB_SESSION_KEY = 'araliya_session_key';
-const LEGACY_DEVICE_MVK_PREFIX = 'araliya_device_mvk_v1:';
-
-const LEGACY_KEYS = ['userx_session_v1', 'userx_ledger_v1', 'araliya_vault_v1'] as const;
 
 interface QuickUnlockToken {
 	iv: string;
@@ -47,9 +44,6 @@ function openKeyDb(): Promise<IDBDatabase> {
 			if (!db.objectStoreNames.contains(IDB_STORE)) {
 				db.createObjectStore(IDB_STORE);
 			}
-			if (db.objectStoreNames.contains('device_mvk_keys')) {
-				db.deleteObjectStore('device_mvk_keys');
-			}
 		};
 		req.onsuccess = () => resolve(req.result);
 		req.onerror = () => reject(req.error ?? new Error('Failed to open IndexedDB'));
@@ -80,24 +74,6 @@ async function idbOp<T>(
 	run: (store: IDBObjectStore) => IDBRequest<T>
 ): Promise<T> {
 	return idbOpInStore(IDB_STORE, mode, run);
-}
-
-/** Remove legacy plaintext session/ledger keys and any persistent localStorage vaults. */
-export function purgeLegacyPlaintextStorage(): void {
-	if (!browser) return;
-	for (const key of LEGACY_KEYS) {
-		localStorage.removeItem(key);
-	}
-	const keysToRemove: string[] = [];
-	for (let i = 0; i < localStorage.length; i += 1) {
-		const key = localStorage.key(i);
-		if (key && key.startsWith(LEGACY_DEVICE_MVK_PREFIX)) {
-			keysToRemove.push(key);
-		}
-	}
-	for (const key of keysToRemove) {
-		localStorage.removeItem(key);
-	}
 }
 
 export function loadSealedDraft(): string | null {

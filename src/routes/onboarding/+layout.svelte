@@ -2,8 +2,9 @@
 	import type { Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { getRouteForOnboardingStep } from '$lib/config/routes';
+	import { ONBOARDING_ROUTE_META, getRouteForOnboardingStep } from '$lib/config/routes';
 	import { sessionStore } from '$lib/stores/session.svelte';
+	import RelayStatusPill from '$lib/components/relay/RelayStatusPill.svelte';
 	import { RefreshCw } from 'lucide-svelte';
 
 	interface Props {
@@ -13,6 +14,7 @@
 	let { children }: Props = $props();
 
 	let isExpiredRoute = $derived(page.url.pathname === '/onboarding/vouch-expired');
+	let stepMeta = $derived(ONBOARDING_ROUTE_META[page.url.pathname] ?? null);
 	let canRender = $derived(
 		sessionStore.isInitialized &&
 			sessionStore.isLoggedIn &&
@@ -41,5 +43,15 @@
 		<p class="font-mono text-xs text-muted-foreground">Restoring encrypted session…</p>
 	</div>
 {:else if canRender}
-	{@render children()}
+	<div class="flex h-full flex-col gap-4 overflow-y-auto px-5 py-6 md:px-8">
+		{#if stepMeta}
+			<RelayStatusPill
+				stepLabel={stepMeta.stepLabel}
+				onBack={stepMeta.backStep
+					? () => sessionStore.setOnboardingStep(stepMeta.backStep!)
+					: undefined}
+			/>
+		{/if}
+		{@render children()}
+	</div>
 {/if}

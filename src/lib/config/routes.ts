@@ -1,5 +1,21 @@
 import type { OnboardingStep } from '$lib/types';
 
+export interface OnboardingRouteMeta {
+	stepLabel: string;
+	backStep?: OnboardingStep;
+}
+
+export const ONBOARDING_ROUTE_META: Record<string, OnboardingRouteMeta> = {
+	'/onboarding/vouch': { stepLabel: 'Step 2 / 8', backStep: 'keypair' },
+	'/onboarding/vouch-expired': { stepLabel: 'Vouch Expired' },
+	'/onboarding/handle': { stepLabel: 'Step 3 / 8', backStep: 'vouch' },
+	'/onboarding/custody': { stepLabel: 'Step 4 / 8', backStep: 'handle' },
+	'/onboarding/details': { stepLabel: 'Step 5 / 8', backStep: 'custody' },
+	'/onboarding/demo-public': { stepLabel: 'Step 6 / 8', backStep: 'details' },
+	'/onboarding/demo-sponsored': { stepLabel: 'Step 7 / 8', backStep: 'demo-public' },
+	'/onboarding/ask-first': { stepLabel: 'Step 8 / 8', backStep: 'demo-sponsored' }
+};
+
 export const INTRO_SLIDE_ROUTES = [
 	'/intro/entry',
 	'/intro/old',

@@ -1,29 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { sessionStore } from '$lib/stores/session.svelte';
+	import { formatTimeRemaining } from '$lib/utils';
 	import { toast } from 'svelte-sonner';
 	import { Clock, RefreshCw } from 'lucide-svelte';
 
 	let nowMs = $state(Date.now());
 
 	let req = $derived(sessionStore.pendingVouchRequest);
-
-	let countdownLabel = $derived.by(() => {
-		if (!req) return '';
-		const diff = Math.max(0, req.expiresAtMs - nowMs);
-		if (diff <= 0) return 'Expired';
-		const totalMins = Math.floor(diff / 60_000);
-		const hours = Math.floor(totalMins / 60);
-		const mins = totalMins % 60;
-		if (hours >= 24) {
-			const days = Math.floor(hours / 24);
-			const remHours = hours % 24;
-			return `${days}d ${remHours}h ${mins}m`;
-		}
-		if (hours > 0) return `${hours}h ${mins}m`;
-		const secs = Math.floor((diff % 60_000) / 1000);
-		return mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
-	});
+	let countdownLabel = $derived(req ? formatTimeRemaining(req.expiresAtMs, nowMs) : '');
 
 	let targetLabel = $derived.by(() => {
 		if (req?.voucherHandle) return `Waiting for @${req.voucherHandle}'s vouch`;

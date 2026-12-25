@@ -25,7 +25,6 @@ import {
 	deleteSealedDraft,
 	loadFederatedSession,
 	loadQuickUnlockSecretBytes,
-	purgeLegacyPlaintextStorage,
 	saveFederatedSession,
 	saveQuickUnlockSecret
 } from '$lib/services/vault.storage';
@@ -48,7 +47,6 @@ import type {
 } from '$lib/types';
 
 const UI_STATE_KEY = 'userx_ui_state_v2';
-const LEGACY_UI_STATE_KEY = 'userx_ui_state_v1';
 
 const VALID_STEPS = new Set<OnboardingStep>([
 	'unlock',
@@ -95,20 +93,10 @@ interface PersistedUiState {
 	pendingVouchRequest: PendingVouchRequest | null;
 	vouchedByHandle: string | null;
 	demoTokenBalance: number;
-	firstQuestionCreditUsed: boolean;
 }
 
 function normalizeOnboardingStep(raw: unknown): OnboardingStep | null {
 	if (typeof raw !== 'string') return null;
-	const legacyMap: Record<string, OnboardingStep> = {
-		login: 'unlock',
-		manifesto: 'welcome',
-		network: 'welcome',
-		username: 'handle',
-		identity: 'details',
-		theme: 'details'
-	};
-	if (raw in legacyMap) return legacyMap[raw];
 	return VALID_STEPS.has(raw as OnboardingStep) ? (raw as OnboardingStep) : null;
 }
 
@@ -144,7 +132,6 @@ class SessionStore {
 	isLoadingIncomingVouches = $state(false);
 	vouchedByHandle = $state<string | null>(null);
 	demoTokenBalance = $state(0);
-	firstQuestionCreditUsed = $state(false);
 
 	relayStatus = $state<RelayStatusInfo | null>(null);
 	isConnectingRelay = $state(false);
@@ -156,7 +143,14 @@ class SessionStore {
 	isAdmitted = $derived(this.admissionStatus === 'admitted' || this.admissionStatus === 'open');
 	isPendingVouch = $derived(this.admissionStatus === 'pending-vouch');
 	isVouchExpired = $derived(this.admissionStatus === 'expired');
-	vouchExpiresAtMs = $derived(this.pendingVouchRequest?.expiresAtMs ?? null);
+	isFederatedAvailable = $derived(
+		Boolean(
+			this.relayStatus?.connected &&
+				this.relayStatus.httpAvailable &&
+				this.relayStatus.baseUrl &&
+				this.relayStatus.accounts?.enabled
+		)
+	);
 
 	constructor() {
 		if (browser) {
@@ -179,7 +173,6 @@ class SessionStore {
 					void this.checkAndAutoCompleteVouch();
 				}
 			});
-			purgeLegacyPlaintextStorage();
 			this.restoreUiState();
 			this.captureUrlInviteParams();
 
@@ -219,8 +212,7 @@ class SessionStore {
 	private restoreUiState(): void {
 		if (!browser) return;
 		try {
-			const raw =
-				localStorage.getItem(UI_STATE_KEY) ?? localStorage.getItem(LEGACY_UI_STATE_KEY);
+			const raw = localStorage.getItem(UI_STATE_KEY);
 			if (!raw) return;
 			const parsed = JSON.parse(raw) as Partial<PersistedUiState> & {
 				onboardingStep?: unknown;
@@ -239,11 +231,6 @@ class SessionStore {
 			}
 			if (parsed.custodyMode === 'federated' || parsed.custodyMode === 'manual-no-store') {
 				this.custodyMode = parsed.custodyMode;
-			} else if (
-				parsed.custodyMode === 'browser-encrypted' ||
-				parsed.custodyMode === 'password-vault-wiped'
-			) {
-				this.custodyMode = 'manual-no-store';
 			}
 			if (typeof parsed.pendingVouchToken === 'string' && parsed.pendingVouchToken.trim()) {
 				this.pendingVouchToken = parsed.pendingVouchToken.trim();
@@ -286,14 +273,6 @@ class SessionStore {
 			}
 			if (typeof parsed.demoTokenBalance === 'number' && Number.isFinite(parsed.demoTokenBalance)) {
 				this.demoTokenBalance = Math.max(0, parsed.demoTokenBalance);
-			}
-			if (typeof parsed.firstQuestionCreditUsed === 'boolean') {
-				this.firstQuestionCreditUsed = parsed.firstQuestionCreditUsed;
-			}
-
-			if (!localStorage.getItem(UI_STATE_KEY)) {
-				this.persistUiState();
-				localStorage.removeItem(LEGACY_UI_STATE_KEY);
 			}
 		} catch {
 			// Ignore malformed UI state
@@ -386,8 +365,7 @@ class SessionStore {
 			pendingVoucherPubkey: this.pendingVoucherPubkey,
 			pendingVouchRequest: this.pendingVouchRequest,
 			vouchedByHandle: this.vouchedByHandle,
-			demoTokenBalance: this.demoTokenBalance,
-			firstQuestionCreditUsed: this.firstQuestionCreditUsed
+			demoTokenBalance: this.demoTokenBalance
 		};
 		localStorage.setItem(UI_STATE_KEY, JSON.stringify(payload));
 	}
@@ -1290,11 +1268,6 @@ class SessionStore {
 		this.persistUiState();
 	}
 
-	markFirstQuestionCreditUsed(): void {
-		this.firstQuestionCreditUsed = true;
-		this.persistUiState();
-	}
-
 	setOnboardingStep(step: OnboardingStep, options?: { navigate?: boolean }): void {
 		this.onboardingStep = step;
 		this.persistUiState();
@@ -1385,11 +1358,9 @@ class SessionStore {
 		this.detectedRelayVouch = null;
 		this.vouchedByHandle = null;
 		this.demoTokenBalance = 0;
-		this.firstQuestionCreditUsed = false;
 		this.onboardingStep = 'welcome';
 		if (browser) {
 			localStorage.removeItem(UI_STATE_KEY);
-			localStorage.removeItem(LEGACY_UI_STATE_KEY);
 		}
 		this.navigateToStep('welcome');
 	}
