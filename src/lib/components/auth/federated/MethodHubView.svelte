@@ -20,18 +20,31 @@
 	]);
 </script>
 
+{#snippet orDivider()}
+	<div class="flex items-center gap-3 py-0.5" aria-hidden="true">
+		<div class="h-px flex-1 bg-[#244278]"></div>
+		<span class="font-mono text-[10px] font-semibold tracking-widest text-[#93c5fd]/75 uppercase">
+			OR
+		</span>
+		<div class="h-px flex-1 bg-[#244278]"></div>
+	</div>
+{/snippet}
+
 <div class="space-y-4">
 	<div>
 		<h2 class="font-serif-hero text-2xl font-semibold text-[#f1f6ff]">
-			{mode === 'signup' ? 'Create Federated Account' : 'Federated Sign-In'}
+			{mode === 'signup' ? 'Choose How to Create Your Account' : 'Choose How to Sign In'}
 		</h2>
 		<p class="mt-1 text-xs leading-relaxed text-[#b8cceb]">
-			Choose an enabled sign-in method. Your identity key remains encrypted client-side before touching the relay.
+			Pick one enabled option below. Your identity key stays encrypted client-side before touching the relay.
 		</p>
 	</div>
 
 	<!-- Primary Methods -->
-	<div class="space-y-2.5">
+	<div class="space-y-2">
+		<p class="font-mono text-[11px] tracking-wider text-[#93c5fd]/70 uppercase">
+			Choose one method
+		</p>
 		<button
 			type="button"
 			disabled={!capabilities.hasPasskey}
@@ -58,6 +71,8 @@
 			</span>
 		</button>
 
+		{@render orDivider()}
+
 		<button
 			type="button"
 			disabled={!capabilities.hasOpaquePassword}
@@ -83,6 +98,8 @@
 				{capabilities.hasOpaquePassword ? '→' : 'Not enabled'}
 			</span>
 		</button>
+
+		{@render orDivider()}
 
 		<button
 			type="button"
@@ -111,8 +128,10 @@
 		</button>
 	</div>
 
+	{@render orDivider()}
+
 	<!-- Social OAuth Providers -->
-	<div class="space-y-2 pt-1">
+	<div class="space-y-2">
 		<p class="font-mono text-[11px] tracking-wider text-[#93c5fd]/70 uppercase">
 			Social Providers
 		</p>
