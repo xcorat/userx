@@ -1,27 +1,23 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { onMount } from 'svelte';
 	import { loadManualRelayOverride } from '$lib/config/genesis.config';
 	import { pubkeyToHex } from '$lib/services/araliya.service';
 	import { sessionStore } from '$lib/stores/session.svelte';
 	import { toast } from 'svelte-sonner';
-	import { Copy, Eye, EyeOff, RefreshCw, Settings } from 'lucide-svelte';
+	import { Copy, RefreshCw, Settings, Sprout } from 'lucide-svelte';
 
 	interface Props {
 		onReplayIntro?: () => void;
 		onBackToTools?: () => void;
+		onBackToChoice?: () => void;
 		isActive?: boolean;
-		preferredCustodyMode?: 'browser-encrypted' | 'manual-no-store';
-		custodyChosenInIntro?: boolean;
-		onChangeCustodyMode?: (mode: 'browser-encrypted' | 'manual-no-store') => void;
 	}
 
 	let {
 		onReplayIntro,
 		onBackToTools,
-		isActive = true,
-		preferredCustodyMode,
-		custodyChosenInIntro = false,
-		onChangeCustodyMode
+		onBackToChoice,
+		isActive = true
 	}: Props = $props();
 
 	let publicKey = $state('');
@@ -30,28 +26,7 @@
 	let initError = $state<string | null>(null);
 
 	let revealPrivate = $state(false);
-	let manualMode = $state(
-		untrack(() => (preferredCustodyMode ?? sessionStore.custodyMode) === 'manual-no-store')
-	);
 	let manualConfirmed = $state(false);
-
-	$effect(() => {
-		if (preferredCustodyMode) {
-			manualMode = preferredCustodyMode === 'manual-no-store';
-		}
-	});
-
-	function switchCustodyMode(mode: 'browser-encrypted' | 'manual-no-store') {
-		manualMode = mode === 'manual-no-store';
-		if (onChangeCustodyMode) {
-			onChangeCustodyMode(mode);
-		} else {
-			sessionStore.setPreferredCustodyMode(mode);
-		}
-	}
-
-	let password = $state('');
-	let showPassword = $state(false);
 
 	const initialOverride = loadManualRelayOverride();
 	let showRelayConfig = $state(false);
@@ -96,6 +71,7 @@
 		if (sessionStore.isLoggedIn) return;
 		isLoadingKeypair = true;
 		initError = null;
+		manualConfirmed = false;
 		try {
 			const draft = await sessionStore.regenerateDraftKeypair();
 			publicKey = draft.kp.publicKey;
@@ -159,41 +135,26 @@
 			return;
 		}
 
-		if (manualMode) {
-			if (!manualConfirmed) {
-				toast.error('Confirm that you saved your Private Key before continuing');
-				return;
-			}
-			try {
-				await sessionStore.completeKeypairManually();
-				toast.success('Identity unlocked in browser memory (no local vault saved)');
-			} catch (err) {
-				toast.error(err instanceof Error ? err.message : 'Failed to initialize session');
-			}
-			return;
-		}
-
-		if (password.length < 8) {
-			toast.error('Please enter a password with at least 8 characters.');
+		if (!manualConfirmed) {
+			toast.error('Confirm that you saved your Private Key before continuing');
 			return;
 		}
 		try {
-			await sessionStore.completeKeypairWithPassword(password);
-			password = '';
-			toast.success('Identity encrypted locally! Ready for Human Vouch.');
+			await sessionStore.completeKeypairManually();
+			toast.success('Identity unlocked in tab memory (nothing stored in localStorage)');
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Failed to create encrypted vault');
+			toast.error(err instanceof Error ? err.message : 'Failed to initialize session');
 		}
 	}
 </script>
 
 <div class="mx-auto w-full max-w-lg">
-	<div class="rounded-3xl border border-border bg-card/95 p-5 text-card-foreground shadow-xl shadow-black/10 backdrop-blur-md sm:p-8">
-		<!-- Top Badge & Replay / Relay Controls -->
-		<div class="mb-4 flex items-center justify-between gap-2">
-			<span class="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 font-mono text-xs text-primary">
-				<span class="h-1.5 w-1.5 rounded-full bg-primary"></span>
-				Step 1 / 8 · Local Identity
+	<div class="rounded-3xl border border-[#2c6b52] bg-[#0e261d] p-5 text-[#ecfdf5] shadow-2xl shadow-black/30 backdrop-blur-md sm:p-8">
+		<!-- Top Badge & Navigation / Relay Controls -->
+		<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+			<span class="inline-flex items-center gap-1.5 rounded-full border border-[#3a8768]/60 bg-[#163a2c] px-2.5 py-1 font-mono text-xs text-[#6ee7b7]">
+				<Sprout class="h-3 w-3" />
+				Fully User-Owned · Classic P2P
 			</span>
 
 			<div class="flex items-center gap-3">
@@ -202,21 +163,29 @@
 					onclick={() => (showRelayConfig = !showRelayConfig)}
 					title={relay?.connected ? 'Relay Connected — Configure' : 'Relay Offline — Configure'}
 					aria-label="Configure Relay Endpoint"
-					class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background/80 px-2.5 py-1 text-xs text-muted-foreground transition hover:border-primary/50 hover:text-foreground"
+					class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#2d6a51] bg-[#0a1c15] px-2.5 py-1 text-xs text-[#a7f3d0] transition hover:border-[#49a37e]"
 				>
 					<span
 						class={`h-1.5 w-1.5 rounded-full ${
-							relay?.connected ? 'bg-primary' : 'bg-destructive'
+							relay?.connected ? 'bg-[#34d399]' : 'bg-[#f87171]'
 						}`}
 					></span>
 					<Settings class="h-3 w-3" />
 				</button>
 
-				{#if onBackToTools}
+				{#if onBackToChoice}
+					<button
+						type="button"
+						onclick={onBackToChoice}
+						class="cursor-pointer text-xs text-[#6ee7b7] transition hover:underline"
+					>
+						← Choose method
+					</button>
+				{:else if onBackToTools}
 					<button
 						type="button"
 						onclick={onBackToTools}
-						class="cursor-pointer text-xs text-primary transition hover:underline"
+						class="cursor-pointer text-xs text-[#6ee7b7] transition hover:underline"
 					>
 						← Tools
 					</button>
@@ -226,19 +195,19 @@
 					<button
 						type="button"
 						onclick={onReplayIntro}
-						class="cursor-pointer text-xs text-muted-foreground transition hover:text-foreground"
+						class="cursor-pointer text-xs text-[#a7f3d0]/75 transition hover:text-[#ecfdf5]"
 					>
-						↑ Replay intro
+						↑ Intro
 					</button>
 				{/if}
 			</div>
 		</div>
 
 		{#if showRelayConfig}
-			<div class="mb-4 space-y-2.5 rounded-2xl border border-primary/25 bg-background/85 p-3.5 text-xs">
+			<div class="mb-4 space-y-2.5 rounded-2xl border border-[#2d6a51] bg-[#0a1c15] p-3.5 text-xs">
 				<div class="flex items-center justify-between">
-					<span class="font-medium text-primary">Direct Iroh Relay Override</span>
-					<span class="font-mono text-xs text-muted-foreground">
+					<span class="font-medium text-[#6ee7b7]">Direct Iroh Relay Override</span>
+					<span class="font-mono text-xs text-[#a7f3d0]/70">
 						mode: {relay?.source ?? 'none'}
 					</span>
 				</div>
@@ -248,7 +217,7 @@
 					placeholder="EndpointId or iroh1: address"
 					autocapitalize="none"
 					autocomplete="off"
-					class="w-full rounded-lg border border-input bg-card px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none"
+					class="w-full rounded-lg border border-[#2c6b52] bg-[#0e261d] px-3 py-2 font-mono text-xs text-[#ecfdf5] placeholder:text-[#a7f3d0]/45 focus:border-[#34d399] focus:outline-none"
 				/>
 				<div class="grid grid-cols-2 gap-2">
 					<input
@@ -257,7 +226,7 @@
 						placeholder="Relay URLs (optional)"
 						autocapitalize="none"
 						autocomplete="off"
-						class="w-full rounded-lg border border-input bg-card px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none"
+						class="w-full rounded-lg border border-[#2c6b52] bg-[#0e261d] px-3 py-2 font-mono text-xs text-[#ecfdf5] placeholder:text-[#a7f3d0]/45 focus:border-[#34d399] focus:outline-none"
 					/>
 					<input
 						type="text"
@@ -265,7 +234,7 @@
 						placeholder="Root Pubkey (optional)"
 						autocapitalize="none"
 						autocomplete="off"
-						class="w-full rounded-lg border border-input bg-card px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none"
+						class="w-full rounded-lg border border-[#2c6b52] bg-[#0e261d] px-3 py-2 font-mono text-xs text-[#ecfdf5] placeholder:text-[#a7f3d0]/45 focus:border-[#34d399] focus:outline-none"
 					/>
 				</div>
 				<div class="flex gap-2">
@@ -273,7 +242,7 @@
 						type="button"
 						onclick={handleSaveRelayOverride}
 						disabled={sessionStore.isConnectingRelay}
-						class="flex-1 cursor-pointer rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
+						class="flex-1 cursor-pointer rounded-lg bg-[#10b981] px-3 py-1.5 text-xs font-semibold text-[#052e16] transition hover:bg-[#34d399] disabled:opacity-50"
 					>
 						{sessionStore.isConnectingRelay ? 'Probing Iroh…' : 'Save & Connect'}
 					</button>
@@ -281,7 +250,7 @@
 						type="button"
 						onclick={handleResetRelayOverride}
 						disabled={sessionStore.isConnectingRelay}
-						class="cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs text-foreground/80 transition hover:bg-secondary/70"
+						class="cursor-pointer rounded-lg border border-[#2c6b52] px-3 py-1.5 text-xs text-[#d6f5e8] transition hover:bg-[#163a2c]"
 					>
 						Reset
 					</button>
@@ -289,22 +258,22 @@
 			</div>
 		{/if}
 
-		<h2 class="font-serif-hero text-2xl font-semibold text-foreground sm:text-3xl">
+		<h2 class="font-serif-hero text-2xl font-semibold text-[#f3fff9] sm:text-3xl">
 			Your Lock &amp; Key
 		</h2>
-		<p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-			Your account is a cryptographic keypair stored in this browser. Your
-			<span class="font-medium text-primary">public key</span> is your identity; your
-			<span class="font-medium text-accent">private key</span> unlocks and signs your data.
+		<p class="mt-2 text-sm leading-relaxed text-[#bce6d4]">
+			Your identity is an Ed25519 keypair generated locally. Your
+			<span class="font-medium text-[#6ee7b7]">public key</span> is your address; your
+			<span class="font-medium text-[#fcd34d]">private recovery key</span> unlocks and signs your data.
 		</p>
 
 		{#if initError}
-			<div class="mt-4 flex items-center justify-between gap-2 rounded-xl border border-destructive/35 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive">
+			<div class="mt-4 flex items-center justify-between gap-2 rounded-xl border border-red-400/40 bg-red-950/50 px-3.5 py-2.5 text-xs text-red-200">
 				<span class="truncate">{initError}</span>
 				<button
 					type="button"
 					onclick={() => loadDraftKeypair(true)}
-					class="shrink-0 cursor-pointer font-semibold text-primary hover:underline"
+					class="shrink-0 cursor-pointer font-semibold text-[#6ee7b7] hover:underline"
 				>
 					Retry
 				</button>
@@ -313,8 +282,8 @@
 
 		<!-- Generated Keypair Preview -->
 		<div class="mt-5 space-y-3">
-			<div class="rounded-2xl border border-border bg-background/85 p-3.5">
-				<div class="mb-1 flex items-center justify-between text-xs text-muted-foreground">
+			<div class="rounded-2xl border border-[#2a624b] bg-[#0a1c15] p-3.5">
+				<div class="mb-1 flex items-center justify-between text-xs text-[#a7f3d0]/80">
 					<span>Public Key (Identity)</span>
 					<div class="flex items-center gap-3">
 						{#if !sessionStore.isLoggedIn}
@@ -324,7 +293,7 @@
 								disabled={isLoadingKeypair}
 								aria-label="Generate new keypair"
 								title="Generate new keypair"
-								class="inline-flex cursor-pointer items-center gap-1 text-muted-foreground hover:text-foreground"
+								class="inline-flex cursor-pointer items-center gap-1 text-[#a7f3d0]/75 hover:text-[#ecfdf5]"
 							>
 								<RefreshCw class={`h-3 w-3 ${isLoadingKeypair ? 'animate-spin' : ''}`} />
 							</button>
@@ -333,39 +302,46 @@
 							type="button"
 							onclick={() => copyText('Public key', publicKey)}
 							disabled={!publicKey}
-							class="cursor-pointer font-medium text-primary hover:underline disabled:opacity-40"
+							class="cursor-pointer font-medium text-[#6ee7b7] hover:underline disabled:opacity-40"
 						>
 							Copy
 						</button>
 					</div>
 				</div>
-				<code class="block truncate font-mono text-xs text-primary" title={publicKey}>
+				<code class="block truncate font-mono text-xs text-[#6ee7b7]" title={publicKey}>
 					{displayPublicKey}
 				</code>
 			</div>
 
-			<div class="rounded-2xl border border-accent/35 bg-background/85 p-3.5">
-				<div class="mb-1 flex items-center justify-between text-xs text-muted-foreground">
-					<span>Private Key (Save this safely)</span>
+			<div class="rounded-2xl border border-[#b45309]/60 bg-[#0a1c15] p-3.5">
+				<div class="mb-1 flex items-center justify-between text-xs text-[#fde68a]/85">
+					<span>Private Recovery Key (Save this safely)</span>
 					<div class="flex items-center gap-3">
 						<button
 							type="button"
 							onclick={() => (revealPrivate = !revealPrivate)}
-							class="cursor-pointer font-medium text-muted-foreground hover:text-foreground"
+							class="cursor-pointer font-medium text-[#fde68a]/80 hover:text-[#fef3c7]"
 						>
 							{revealPrivate ? 'Hide' : 'Reveal'}
 						</button>
 						<button
 							type="button"
-							onclick={() => copyText('Private key', recoveryKey)}
+							onclick={() => {
+								revealPrivate = true;
+								void copyText('Private key', recoveryKey);
+							}}
 							disabled={!recoveryKey}
-							class="cursor-pointer font-medium text-accent hover:underline disabled:opacity-40"
+							class="inline-flex cursor-pointer items-center gap-1 font-medium text-[#fcd34d] hover:underline disabled:opacity-40"
 						>
+							<Copy class="h-3 w-3" />
 							Copy
 						</button>
 					</div>
 				</div>
-				<code class="block truncate font-mono text-xs text-accent" title={revealPrivate ? recoveryKey : ''}>
+				<code
+					class="block break-all font-mono text-xs text-[#fcd34d]"
+					title={revealPrivate ? recoveryKey : ''}
+				>
 					{#if isLoadingKeypair}
 						Generating…
 					{:else if revealPrivate}
@@ -377,120 +353,36 @@
 			</div>
 		</div>
 
-		{#if custodyChosenInIntro}
-			<div class="mt-4 flex items-center justify-between gap-2 rounded-xl border border-primary/25 bg-primary/10 px-3 py-2 text-xs text-primary">
-				<span>
-					From PKI setup: {manualMode
-						? 'Store secret manually'
-						: 'Encrypt in browser with local password'}
-				</span>
-			</div>
-		{/if}
-
-		<!-- Local Password or Manual Custody Form -->
+		<!-- Manual Key Custody Confirmation -->
 		<form onsubmit={handleSubmit} class="mt-5 space-y-4">
-			{#if !manualMode}
-				<div class="space-y-2">
-					<label for="local-pass" class="block text-xs font-medium text-foreground">
-						Encrypt Private Key with a Local Password
-					</label>
-					<div class="relative">
-						<input
-							id="local-pass"
-							type={showPassword ? 'text' : 'password'}
-							bind:value={password}
-							required
-							minlength={8}
-							autocomplete="new-password"
-							placeholder="Create a local password (min 8 chars)"
-							class="w-full rounded-xl border border-input bg-background py-3 pr-10 pl-4 text-sm text-foreground placeholder:text-muted-foreground/60 transition focus:border-primary focus:outline-none"
-						/>
-						<button
-							type="button"
-							onclick={() => (showPassword = !showPassword)}
-							aria-label={showPassword ? 'Hide password' : 'Show password'}
-							class="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
-						>
-							{#if showPassword}
-								<EyeOff class="h-4 w-4" />
-							{:else}
-								<Eye class="h-4 w-4" />
-							{/if}
-						</button>
-					</div>
+			<div class="space-y-3 rounded-2xl border border-[#2c6b52] bg-[#0a1c15]/80 p-3.5 text-xs">
+				<p class="leading-relaxed text-[#d6f5e8]">
+					Your private key stays in active tab memory only and is never stored in <span class="font-mono text-[#a7f3d0]">localStorage</span>. Copy it to a password manager or offline backup and paste it whenever you open a new session.
+				</p>
 
-					<div class="flex justify-end">
-						<button
-							type="button"
-							onclick={() => switchCustodyMode('manual-no-store')}
-							class="cursor-pointer text-xs font-medium text-primary hover:underline"
-						>
-							Store secret manually →
-						</button>
-					</div>
-				</div>
+				<label class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#2c6b52] bg-[#0e261d] p-2.5 text-xs">
+					<input
+						type="checkbox"
+						bind:checked={manualConfirmed}
+						class="mt-0.5 h-4 w-4 shrink-0 accent-[#10b981]"
+					/>
+					<span class="text-[#ecfdf5]">
+						I saved my Private Key somewhere safe — I will paste it each session
+					</span>
+				</label>
+			</div>
 
-				<button
-					type="submit"
-					disabled={isLoadingKeypair || sessionStore.isAuthenticating}
-					class="w-full cursor-pointer rounded-xl bg-primary py-3.5 text-sm font-semibold text-primary-foreground shadow-md shadow-black/10 transition hover:bg-primary/90 disabled:opacity-50"
-				>
-					{sessionStore.isAuthenticating
-						? 'Encrypting Locally…'
-						: 'Save Key & Continue to Vouch →'}
-				</button>
-			{:else}
-				<div class="space-y-3 rounded-2xl border border-accent/35 bg-accent/10 p-3.5 text-xs">
-					<p class="leading-relaxed text-foreground/90">
-						Your private key stays in active tab memory only and is never saved to browser storage. Paste it whenever you open a new session.
-					</p>
-
-					<div class="flex flex-wrap items-center justify-between gap-2">
-						<button
-							type="button"
-							onclick={() => {
-								revealPrivate = true;
-								void copyText('Private key', recoveryKey);
-							}}
-							class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-accent/40 bg-background/85 px-3 py-1.5 text-xs font-medium text-accent hover:bg-background"
-						>
-							<Copy class="h-3.5 w-3.5" />
-							Copy Private Key
-						</button>
-
-						<button
-							type="button"
-							onclick={() => switchCustodyMode('browser-encrypted')}
-							class="cursor-pointer text-xs font-medium text-primary hover:underline"
-						>
-							← Encrypt with password instead
-						</button>
-					</div>
-
-					<label class="flex cursor-pointer items-start gap-2 rounded-xl border border-border bg-background/80 p-2.5 text-xs">
-						<input
-							type="checkbox"
-							bind:checked={manualConfirmed}
-							class="mt-0.5 h-4 w-4 shrink-0 accent-[var(--primary)]"
-						/>
-						<span class="text-foreground">
-							I saved my Private Key somewhere safe (I will paste it each session)
-						</span>
-					</label>
-				</div>
-
-				<button
-					type="submit"
-					disabled={isLoadingKeypair || sessionStore.isAuthenticating}
-					class="w-full cursor-pointer rounded-xl bg-primary py-3.5 text-sm font-semibold text-primary-foreground shadow-md shadow-black/10 transition hover:bg-primary/90 disabled:opacity-50"
-				>
-					{sessionStore.isAuthenticating ? 'Preparing Session…' : 'Continue to Vouch →'}
-				</button>
-			{/if}
+			<button
+				type="submit"
+				disabled={isLoadingKeypair || sessionStore.isAuthenticating || !manualConfirmed}
+				class="w-full cursor-pointer rounded-xl bg-[#10b981] py-3.5 text-sm font-semibold text-[#052e16] shadow-lg shadow-black/25 transition hover:bg-[#34d399] disabled:cursor-not-allowed disabled:opacity-50"
+			>
+				{sessionStore.isAuthenticating ? 'Preparing Session…' : 'Continue to Vouch →'}
+			</button>
 		</form>
 
-		<p class="mt-4 text-center text-xs text-muted-foreground">
-			So far your account exists only in this browser window.
+		<p class="mt-4 text-center text-xs text-[#a7f3d0]/70">
+			Human vouch admission comes next — your key stays 100% yours.
 		</p>
 	</div>
 </div>

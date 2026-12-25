@@ -1,26 +1,27 @@
 <script lang="ts">
 	import { sessionStore } from '$lib/stores/session.svelte';
-	import type { KeyCustodyMode } from '$lib/types';
 	import RelayStatusPill from '$lib/components/onboarding/RelayStatusPill.svelte';
 	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
-	import { Label } from '$lib/components/ui/label';
 	import { toast } from 'svelte-sonner';
-	import { ArrowRight, Copy, Eye, EyeOff, HardDrive, LockKeyhole, Server } from 'lucide-svelte';
+	import {
+		ArrowRight,
+		Building2,
+		Copy,
+		Eye,
+		EyeOff,
+		KeyRound,
+		LockKeyhole,
+		Server,
+		ShieldAlert,
+		Sprout
+	} from 'lucide-svelte';
 
-	let selectedMode = $state<KeyCustodyMode>(sessionStore.custodyMode);
-	let backupConfirmed = $state(sessionStore.custodyMode === 'manual-no-store');
-
-	let newVaultPassword = $state('');
-	let confirmVaultPassword = $state('');
-	let showPassword = $state(false);
-	let isSaving = $state(false);
-
+	let isFederated = $derived(sessionStore.custodyMode === 'federated');
 	let relay = $derived(sessionStore.relayStatus);
-	let needsNewVaultPassword = $derived(
-		selectedMode === 'browser-encrypted' && !sessionStore.hasVault
-	);
-	let requiresExternalBackupCheck = $derived(selectedMode !== 'browser-encrypted');
+
+	let revealedRecoveryKey = $state<string | null>(null);
+	let isLoadingKey = $state(false);
+	let isContinuing = $state(false);
 
 	function formatRelayLabel(): string {
 		if (!relay?.connected) return 'local / offline';
@@ -32,54 +33,52 @@
 		return relay.baseUrl || 'relay-01.araliya';
 	}
 
-	async function copyRecoveryKey() {
+	async function loadRecoveryKey(): Promise<string | null> {
+		if (revealedRecoveryKey) return revealedRecoveryKey;
+		isLoadingKey = true;
 		try {
 			const payload = await sessionStore.getExportableSecretAndRecovery();
-			await navigator.clipboard.writeText(payload.recoveryKey);
-			toast.success('Copied Private Recovery Key');
+			revealedRecoveryKey = payload.recoveryKey;
+			return payload.recoveryKey;
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Could not copy private key');
+			toast.error(err instanceof Error ? err.message : 'Could not export recovery key');
+			return null;
+		} finally {
+			isLoadingKey = false;
 		}
 	}
 
-	async function handleSubmit(event: SubmitEvent) {
-		event.preventDefault();
-		if (requiresExternalBackupCheck && !backupConfirmed) {
-			toast.error('Confirm that you saved your Private Key before wiping browser storage');
+	async function handleToggleReveal() {
+		if (revealedRecoveryKey) {
+			revealedRecoveryKey = null;
 			return;
 		}
-		if (needsNewVaultPassword) {
-			if (newVaultPassword.length < 8) {
-				toast.error('Password must be at least 8 characters');
-				return;
-			}
-			if (newVaultPassword !== confirmVaultPassword) {
-				toast.error('Passwords do not match');
-				return;
-			}
-		}
+		await loadRecoveryKey();
+	}
 
-		isSaving = true;
+	async function handleCopyRecoveryKey() {
+		const key = await loadRecoveryKey();
+		if (!key) return;
 		try {
-			await sessionStore.applyCustodySelection(
-				selectedMode,
-				needsNewVaultPassword ? newVaultPassword : undefined
-			);
-			newVaultPassword = '';
-			confirmVaultPassword = '';
+			await navigator.clipboard.writeText(key);
+			toast.success('Copied offline recovery key');
+		} catch {
+			toast.error('Could not copy recovery key');
+		}
+	}
+
+	async function handleContinue() {
+		isContinuing = true;
+		try {
+			revealedRecoveryKey = null;
 			await sessionStore.advanceOnboardingStep('details');
-		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Failed to update key custody');
 		} finally {
-			isSaving = false;
+			isContinuing = false;
 		}
 	}
 </script>
 
-<form
-	onsubmit={handleSubmit}
-	class="flex h-full flex-col justify-between gap-4 overflow-y-auto px-5 py-6"
->
+<div class="flex h-full flex-col justify-between gap-4 overflow-y-auto px-5 py-6">
 	<RelayStatusPill
 		stepLabel="Step 4 / 8"
 		onBack={() => sessionStore.setOnboardingStep('handle')}
@@ -88,7 +87,7 @@
 	<div class="my-auto space-y-4 py-2">
 		<div class="space-y-1.5">
 			<p class="font-mono text-xs uppercase tracking-widest text-primary">
-				Stage 3 · Storage &amp; Key Custody
+				Stage 3 · Storage &amp; Key Backup
 			</p>
 			<h1 class="font-heading text-2xl font-bold tracking-tight">
 				Where Your Data Lives
@@ -107,7 +106,7 @@
 				</span>
 			</div>
 			<p class="text-xs leading-relaxed text-muted-foreground">
-				You can run your own relay anytime—soon with granular controls over exactly which data you host.
+				You can run your own relay anytime — soon with granular controls over exactly which data you host.
 			</p>
 			<div class="flex items-start gap-2 rounded-xl border border-primary/25 bg-primary/10 p-2.5 text-xs leading-relaxed text-foreground">
 				<LockKeyhole class="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
@@ -117,180 +116,110 @@
 			</div>
 		</div>
 
-		<!-- 3-Way Key Custody Selector -->
-		<div class="space-y-2">
-			<p class="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-				<HardDrive class="h-3.5 w-3.5 text-primary" />
-				How do you want to store your Private Key?
-			</p>
+		<!-- Active Key Custody Summary & Offline Recovery Backup -->
+		<div
+			class={`space-y-3 rounded-2xl border p-4 text-xs ${
+				isFederated
+					? 'border-[#2b4d8c] bg-[#0d1b36] text-[#e8f0ff]'
+					: 'border-[#2c6b52] bg-[#0e261d] text-[#ecfdf5]'
+			}`}
+		>
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<span
+					class={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium ${
+						isFederated
+							? 'border-[#3b69b8]/60 bg-[#172e59] text-[#93c5fd]'
+							: 'border-[#3a8768]/60 bg-[#163a2c] text-[#6ee7b7]'
+					}`}
+				>
+					{#if isFederated}
+						<Building2 class="h-3 w-3" />
+						Federated Non-Custodial Vault
+					{:else}
+						<Sprout class="h-3 w-3" />
+						Classic P2P · Session Only
+					{/if}
+				</span>
+			</div>
 
-			<button
-				type="button"
-				onclick={() => (selectedMode = 'browser-encrypted')}
-				class={`flex w-full cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-left transition-colors ${
-					selectedMode === 'browser-encrypted'
-						? 'border-primary bg-primary/10 ring-1 ring-primary'
-						: 'border-border bg-card/70 hover:bg-card'
+			{#if isFederated}
+				<p class="leading-relaxed text-[#b8cceb]">
+					Your encrypted <span class="font-mono text-[#93c5fd]">MasterVaultV2</span> is stored on the relay so you can sign in across devices. The relay cannot read your private key, and there is <strong>no server escrow</strong>.
+				</p>
+				<div class="flex items-start gap-2 rounded-xl border border-amber-400/40 bg-amber-950/40 p-2.5 text-amber-100">
+					<ShieldAlert class="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />
+					<span>
+						Back up your offline recovery key below. If you lose your password or lock your Vault PIN (5 failed attempts), this key is the only way to recover your identity.
+					</span>
+				</div>
+			{:else}
+				<p class="leading-relaxed text-[#bce6d4]">
+					Your private key lives only in active tab memory and is <strong>never stored in <span class="font-mono">localStorage</span></strong> or on an account server. When you close this tab, you will paste your recovery key to return.
+				</p>
+			{/if}
+
+			<div
+				class={`space-y-2 rounded-xl border p-3 ${
+					isFederated
+						? 'border-[#2f5394] bg-[#0a152b]'
+						: 'border-[#2a624b] bg-[#0a1c15]'
 				}`}
 			>
-				<span
-					class={`mt-0.5 h-4 w-4 shrink-0 rounded-full border-2 ${
-						selectedMode === 'browser-encrypted'
-							? 'border-primary bg-primary'
-							: 'border-muted-foreground/60'
-					}`}
-				></span>
-				<div class="space-y-0.5">
-					<p class="text-xs font-semibold text-foreground">
-						1. Keep encrypted in this browser
-						<span class="font-normal text-primary">(Default)</span>
-					</p>
-					<p class="text-xs text-muted-foreground">
-						Fast unlock with your local password.
-					</p>
-				</div>
-			</button>
-
-			<button
-				type="button"
-				onclick={() => (selectedMode = 'password-vault-wiped')}
-				class={`flex w-full cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-left transition-colors ${
-					selectedMode === 'password-vault-wiped'
-						? 'border-primary bg-primary/10 ring-1 ring-primary'
-						: 'border-border bg-card/70 hover:bg-card'
-				}`}
-			>
-				<span
-					class={`mt-0.5 h-4 w-4 shrink-0 rounded-full border-2 ${
-						selectedMode === 'password-vault-wiped'
-							? 'border-primary bg-primary'
-							: 'border-muted-foreground/60'
-					}`}
-				></span>
-				<div class="space-y-0.5">
-					<p class="text-xs font-semibold text-foreground">
-						2. Save in a Password Vault &amp; wipe from browser
-					</p>
-					<p class="text-xs text-muted-foreground">
-						Removes the local encrypted vault after you copy your key.
-					</p>
-				</div>
-			</button>
-
-			<button
-				type="button"
-				onclick={() => (selectedMode = 'manual-no-store')}
-				class={`flex w-full cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-left transition-colors ${
-					selectedMode === 'manual-no-store'
-						? 'border-primary bg-primary/10 ring-1 ring-primary'
-						: 'border-border bg-card/70 hover:bg-card'
-				}`}
-			>
-				<span
-					class={`mt-0.5 h-4 w-4 shrink-0 rounded-full border-2 ${
-						selectedMode === 'manual-no-store'
-							? 'border-primary bg-primary'
-							: 'border-muted-foreground/60'
-					}`}
-				></span>
-				<div class="space-y-0.5">
-					<p class="text-xs font-semibold text-foreground">
-						3. Do not store — I will copy and paste it every session
-					</p>
-					<p class="text-xs text-muted-foreground">
-						{sessionStore.custodyMode === 'manual-no-store'
-							? 'Active from Step 3 — no vault stored in this browser.'
-							: 'Keeps key only in active tab memory until closed.'}
-					</p>
-				</div>
-			</button>
-
-			{#if needsNewVaultPassword}
-				<div class="space-y-2 rounded-xl border border-primary/30 bg-card/85 p-3">
-					<p class="text-xs font-semibold text-foreground">
-						Set a Local Password to Encrypt in This Browser
-					</p>
-					<div class="relative">
-						<Label for="custody-new-password" class="sr-only">Local Password</Label>
-						<Input
-							id="custody-new-password"
-							type={showPassword ? 'text' : 'password'}
-							bind:value={newVaultPassword}
-							placeholder="Local password (min 8 chars)"
-							autocomplete="new-password"
-							minlength={8}
-							required
-							class="h-9 bg-background/70 pr-9 text-xs"
-						/>
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<span class="flex items-center gap-1.5 font-semibold">
+						<KeyRound class="h-3.5 w-3.5 text-[#fcd34d]" />
+						Offline Recovery Key
+					</span>
+					<div class="flex items-center gap-2">
 						<button
 							type="button"
-							onclick={() => (showPassword = !showPassword)}
-							aria-label={showPassword ? 'Hide password' : 'Show password'}
-							class="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
+							onclick={handleToggleReveal}
+							disabled={isLoadingKey}
+							class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-white/15 px-2 py-1 text-[11px] hover:bg-white/10 disabled:opacity-50"
 						>
-							{#if showPassword}
-								<EyeOff class="h-3.5 w-3.5" />
+							{#if revealedRecoveryKey}
+								<EyeOff class="h-3 w-3" />
+								Hide
 							{:else}
-								<Eye class="h-3.5 w-3.5" />
+								<Eye class="h-3 w-3" />
+								Reveal
 							{/if}
 						</button>
-					</div>
-					<Input
-						id="custody-confirm-password"
-						type={showPassword ? 'text' : 'password'}
-						bind:value={confirmVaultPassword}
-						placeholder="Confirm password"
-						autocomplete="new-password"
-						minlength={8}
-						required
-						class="h-9 bg-background/70 text-xs"
-					/>
-				</div>
-			{/if}
-
-			{#if requiresExternalBackupCheck}
-				<div class="space-y-2 rounded-xl border border-warning/35 bg-warning/10 p-3 text-xs">
-					<div class="flex items-center justify-between gap-2">
-						<span class="text-xs font-semibold text-warning">
-							Back up your key before wiping browser vault
-						</span>
-						<Button
+						<button
 							type="button"
-							size="sm"
-							variant="outline"
-							onclick={copyRecoveryKey}
-							class="h-7 cursor-pointer text-xs"
+							onclick={handleCopyRecoveryKey}
+							disabled={isLoadingKey}
+							class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-amber-300/40 bg-amber-500/15 px-2 py-1 text-[11px] font-medium text-[#fcd34d] hover:bg-amber-500/25 disabled:opacity-50"
 						>
-							<Copy class="mr-1 h-3 w-3" />
-							Copy Private Key
-						</Button>
+							<Copy class="h-3 w-3" />
+							Copy Recovery Key
+						</button>
 					</div>
-					<label class="flex cursor-pointer items-start gap-2 text-xs text-foreground">
-						<input
-							type="checkbox"
-							bind:checked={backupConfirmed}
-							class="mt-0.5 h-4 w-4 shrink-0 accent-[var(--primary)]"
-						/>
-						<span>I have saved my Private Key outside this browser.</span>
-					</label>
 				</div>
-			{/if}
 
-			<p class="text-xs leading-relaxed text-muted-foreground">
-				Coming soon: optional encrypted key backup on storage relays protected by your password.
-			</p>
+				<code class="block break-all font-mono text-xs text-[#fcd34d]">
+					{#if isLoadingKey}
+						Loading…
+					{:else if revealedRecoveryKey}
+						{revealedRecoveryKey}
+					{:else}
+						••••••••••••••••••••••••••••••••••••••••
+					{/if}
+				</code>
+			</div>
 		</div>
 	</div>
 
 	<div class="pb-2">
 		<Button
-			type="submit"
-			disabled={isSaving}
+			type="button"
+			onclick={handleContinue}
+			disabled={isContinuing}
 			size="lg"
 			class="h-12 w-full cursor-pointer font-semibold"
 		>
-			{isSaving ? 'Applying Custody...' : 'Next'}
+			{isContinuing ? 'Continuing…' : 'Next'}
 			<ArrowRight class="ml-2 h-4 w-4" />
 		</Button>
 	</div>
-</form>
+</div>

@@ -15,7 +15,10 @@
 
 	let decoration = $derived(themeStore.currentTheme.decoration);
 	let fullBleed = $derived(
-		page.url.pathname.startsWith('/intro') || page.url.pathname === '/signup'
+		page.url.pathname.startsWith('/intro') ||
+			page.url.pathname.startsWith('/signup') ||
+			page.url.pathname.startsWith('/auth') ||
+			page.url.pathname === '/login'
 	);
 	let showMainNav = $derived(
 		sessionStore.isLoggedIn &&

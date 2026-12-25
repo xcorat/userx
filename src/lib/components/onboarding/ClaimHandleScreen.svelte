@@ -9,7 +9,7 @@
 	import { toast } from 'svelte-sonner';
 	import { ArrowRight, Globe, Info, Lock } from 'lucide-svelte';
 
-	let username = $state(ledgerStore.profile.username.value);
+	let username = $state(ledgerStore.profile.username.value || sessionStore.prefilledHandle || '');
 	let keepPublic = $state(
 		ledgerStore.profile.username.value
 			? ledgerStore.profile.username.visibility === 'public'

@@ -76,11 +76,9 @@
 	});
 
 	let custodyLabel = $derived(
-		sessionStore.custodyMode === 'browser-encrypted'
-			? 'Browser Encrypted Vault'
-			: sessionStore.custodyMode === 'password-vault-wiped'
-				? 'External Vault (Wiped)'
-				: 'Manual Session Key'
+		sessionStore.custodyMode === 'federated'
+			? 'Federated Non-Custodial Vault'
+			: 'Manual Session Key (No localStorage)'
 	);
 
 	function switchSection(section: DashboardSection) {
@@ -367,7 +365,7 @@
 	async function handleResetVault() {
 		exportedRecoveryKey = null;
 		await sessionStore.resetAccount();
-		toast.success('Cleared local encrypted vault & session');
+		toast.success('Cleared active session & local UI state');
 	}
 </script>
 
@@ -912,6 +910,12 @@
 					<p>mode: {sessionStore.relayStatus?.source ?? 'none'}</p>
 					<p class="truncate">root_pk: {sessionStore.relayStatus?.rootPubkey || '—'}</p>
 					<p>custody: {custodyLabel}</p>
+					{#if sessionStore.federatedSession}
+						<p class="truncate">account_id: {sessionStore.federatedSession.accountId}</p>
+						{#if sessionStore.federatedSession.authMethod}
+							<p>auth_method: {sessionStore.federatedSession.authMethod}</p>
+						{/if}
+					{/if}
 					<p>demo_tokens: {sessionStore.demoTokenBalance}</p>
 					<p>live_sync: {ledgerStore.isLiveSyncActive ? 'active' : 'paused'}</p>
 				</div>
@@ -970,7 +974,7 @@
 						class="h-8 cursor-pointer text-xs"
 					>
 						<LogOut class="mr-1.5 h-3 w-3" />
-						Lock Vault
+						Sign Out / Lock
 					</Button>
 					<Button
 						size="sm"
@@ -979,7 +983,7 @@
 						class="h-8 cursor-pointer text-xs"
 					>
 						<RotateCcw class="mr-1.5 h-3 w-3" />
-						Reset Local Vault
+						Reset Session
 					</Button>
 				</div>
 			</div>

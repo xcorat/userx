@@ -1,18 +1,9 @@
 <script lang="ts">
-	import { Check } from 'lucide-svelte';
-	import { sessionStore } from '$lib/stores/session.svelte';
+	import { Building2, Sprout } from 'lucide-svelte';
 	import ExplainerFrame from '../ExplainerFrame.svelte';
 	import ExplainerFooter from '../ExplainerFooter.svelte';
 
 	let subIndex = $state(0);
-
-	let custodyMode = $derived<'browser-encrypted' | 'manual-no-store'>(
-		sessionStore.custodyMode === 'manual-no-store' ? 'manual-no-store' : 'browser-encrypted'
-	);
-
-	function selectCustody(mode: 'browser-encrypted' | 'manual-no-store') {
-		sessionStore.setPreferredCustodyMode(mode, true);
-	}
 </script>
 
 <ExplainerFrame topic="pki" slideCount={2} bind:subIndex>
@@ -82,90 +73,51 @@
 			</div>
 
 			<ExplainerFooter
-				nextLabel="Next: Choose how to save your secret key →"
+				nextLabel="Next: Two ways to hold your key →"
 				onNext={() => (subIndex = 1)}
 			/>
 		</div>
 	{:else}
-		<!-- 4a.2: Secret Key Storage Choice -->
+		<!-- 4a.2: Overview of the Two Join Options -->
 		<div class="space-y-5">
 			<div class="space-y-2 text-center">
 				<p class="font-mono text-xs font-medium tracking-[0.22em] text-primary uppercase">
 					Public Key Infrastructure · 2 / 2
 				</p>
 				<h2 class="font-serif-hero text-[clamp(1.75rem,4.5vw,2.75rem)] leading-[1.12] font-semibold text-foreground">
-					How do you want to save your secret key?
+					Two ways to hold your key
 				</h2>
 				<p class="text-xs text-muted-foreground sm:text-sm">
-					Your choice here configures the identity setup screen next.
+					We never store secret keys in browser <span class="font-mono">localStorage</span>. When you tap Join, pick the approach that fits you.
 				</p>
 			</div>
 
 			<div class="space-y-3">
-				<button
-					type="button"
-					onclick={() => selectCustody('browser-encrypted')}
-					class={`flex w-full cursor-pointer items-start gap-3.5 rounded-2xl border p-4 text-left transition ${
-						custodyMode === 'browser-encrypted'
-							? 'border-primary bg-primary/10 ring-1 ring-primary'
-							: 'border-border bg-card/90 hover:border-primary/60'
-					}`}
-				>
-					<span
-						class={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-							custodyMode === 'browser-encrypted'
-								? 'border-primary bg-primary text-primary-foreground'
-								: 'border-foreground/35'
-						}`}
-					>
-						{#if custodyMode === 'browser-encrypted'}
-							<Check class="h-3.5 w-3.5" />
-						{/if}
-					</span>
-					<div class="space-y-1">
-						<div class="flex flex-wrap items-center gap-2">
-							<span class="text-sm font-semibold text-foreground">
-								Encrypt in this browser with a local password
-							</span>
-							<span class="rounded-full bg-primary/15 px-2 py-0.5 font-mono text-xs font-semibold text-primary">
-								Recommended
-							</span>
-						</div>
-						<p class="text-xs leading-relaxed text-muted-foreground">
-							Locked on this device with a password you choose. Fast unlock whenever you return.
-						</p>
-					</div>
-				</button>
-
-				<button
-					type="button"
-					onclick={() => selectCustody('manual-no-store')}
-					class={`flex w-full cursor-pointer items-start gap-3.5 rounded-2xl border p-4 text-left transition ${
-						custodyMode === 'manual-no-store'
-							? 'border-accent bg-accent/10 ring-1 ring-accent'
-							: 'border-border bg-card/90 hover:border-accent/60'
-					}`}
-				>
-					<span
-						class={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-							custodyMode === 'manual-no-store'
-								? 'border-accent bg-accent text-accent-foreground'
-								: 'border-foreground/35'
-						}`}
-					>
-						{#if custodyMode === 'manual-no-store'}
-							<Check class="h-3.5 w-3.5" />
-						{/if}
-					</span>
-					<div class="space-y-1">
-						<span class="text-sm font-semibold text-foreground">
-							Save manually / Password manager
+				<div class="rounded-2xl border border-[#2c6b52] bg-[#0e261d] p-4 text-left text-[#ecfdf5]">
+					<div class="flex flex-wrap items-center gap-2">
+						<Sprout class="h-4 w-4 text-[#34d399]" />
+						<span class="text-sm font-semibold">Classic P2P (Fully User-Owned)</span>
+						<span class="rounded-full bg-[#163a2c] px-2 py-0.5 font-mono text-[11px] text-[#6ee7b7]">
+							Recommended
 						</span>
-						<p class="text-xs leading-relaxed text-muted-foreground">
-							Never written to browser storage. Copy your key to a password manager or offline backup and paste it each session.
-						</p>
 					</div>
-				</button>
+					<p class="mt-1.5 text-xs leading-relaxed text-[#bce6d4]">
+						Generate your keypair locally in memory, save your recovery key in a password manager or offline backup, and paste it whenever you return. Zero account server required.
+					</p>
+				</div>
+
+				<div class="rounded-2xl border border-[#2b4d8c] bg-[#0d1b36] p-4 text-left text-[#e8f0ff]">
+					<div class="flex flex-wrap items-center gap-2">
+						<Building2 class="h-4 w-4 text-[#60a5fa]" />
+						<span class="text-sm font-semibold">Federated Non-Custodial Vault</span>
+						<span class="rounded-full bg-[#172e59] px-2 py-0.5 font-mono text-[11px] text-[#93c5fd]">
+							Centralized · Optional
+						</span>
+					</div>
+					<p class="mt-1.5 text-xs leading-relaxed text-[#b8cceb]">
+						When enabled by your relay, store an encrypted copy of your key vault unlocked by a Passkey, OPAQUE password, email magic link, or social sign-in. Your key still decrypts only on your device.
+					</p>
+				</div>
 			</div>
 
 			<ExplainerFooter onBack={() => (subIndex = 0)} showToolsLink />

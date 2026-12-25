@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Check } from 'lucide-svelte';
-	import { sessionStore } from '$lib/stores/session.svelte';
 	import { getIntroContext, type ExplainerTopic } from '../intro-context.svelte';
 	import GrowingGardenArt from './GrowingGardenArt.svelte';
 
@@ -50,11 +49,6 @@
 	const intro = getIntroContext();
 	let ready = $state(false);
 
-	let selectedCustodyMode = $derived<'browser-encrypted' | 'manual-no-store'>(
-		sessionStore.custodyMode === 'manual-no-store' ? 'manual-no-store' : 'browser-encrypted'
-	);
-	let custodyChosenInIntro = $derived(sessionStore.custodyChosenInIntro);
-
 	onMount(() => {
 		const frame = requestAnimationFrame(() => {
 			ready = true;
@@ -92,11 +86,6 @@
 						<p class="text-xs text-muted-foreground">{item.subtitle}</p>
 					</div>
 					<div class="flex shrink-0 items-center gap-2">
-						{#if item.topic === 'pki' && custodyChosenInIntro}
-							<span class="rounded-full bg-primary/15 px-2 py-0.5 font-mono text-xs text-primary">
-								{selectedCustodyMode === 'manual-no-store' ? 'Manual Key' : 'Browser Password'}
-							</span>
-						{/if}
 						{#if intro.visitedExplainers[item.topic]}
 							<Check class={`h-4 w-4 ${item.accentTextClass}`} />
 						{:else}

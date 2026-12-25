@@ -14,17 +14,20 @@ import {
 	saveManualRelayOverride
 } from '$lib/config/genesis.config';
 import { getRouteForOnboardingStep } from '$lib/config/routes';
+import {
+	logoutFederatedAccount,
+	type UnlockedAccountResult
+} from '$lib/services/accounts.service';
 import { araliyaService, pubkeyToHex } from '$lib/services/araliya.service';
 import {
+	clearFederatedSession,
 	clearQuickUnlockSession,
 	deleteSealedDraft,
-	deleteStoredVault,
-	hasStoredVault,
+	loadFederatedSession,
 	loadQuickUnlockSecretBytes,
-	loadStoredVault,
 	purgeLegacyPlaintextStorage,
-	saveQuickUnlockSecret,
-	saveStoredVault
+	saveFederatedSession,
+	saveQuickUnlockSecret
 } from '$lib/services/vault.storage';
 import { ledgerStore } from '$lib/stores/ledger.svelte';
 import { onboardingManifestStore } from '$lib/stores/onboarding-manifest.svelte';
@@ -32,6 +35,7 @@ import { toast } from 'svelte-sonner';
 import type {
 	AdmissionStatus,
 	AppTab,
+	FederatedSessionInfo,
 	GeneratedKeypair,
 	IssuedVouchCard,
 	KeyCustodyMode,
@@ -114,18 +118,18 @@ function normalizeSystemHandle(raw: string): string {
 }
 
 /**
- * Manages password-encrypted or manual local key custody, WebCrypto session quick-unlock,
- * relay connectivity, and the 10-screen onboarding/navigation state.
+ * Manages federated non-custodial sessions or manual session-only key custody,
+ * ephemeral WebCrypto tab quick-unlock, relay connectivity, and onboarding navigation.
  */
 class SessionStore {
 	isInitialized = $state(false);
 	isLoggedIn = $state(false);
-	hasVault = $state(false);
 	identity = $state<UserIdentity | null>(null);
 	onboardingStep = $state<OnboardingStep>('welcome');
 	activeTab = $state<AppTab>('feed');
-	custodyMode = $state<KeyCustodyMode>('browser-encrypted');
-	custodyChosenInIntro = $state(false);
+	custodyMode = $state<KeyCustodyMode>('manual-no-store');
+	federatedSession = $state<FederatedSessionInfo | null>(null);
+	prefilledHandle = $state<string | null>(null);
 	wantsUnlockScreen = $state(false);
 
 	pendingDraftKeypair = $state<{ kp: GeneratedKeypair; recoveryKey: string } | null>(null);
@@ -176,7 +180,6 @@ class SessionStore {
 				}
 			});
 			purgeLegacyPlaintextStorage();
-			this.hasVault = hasStoredVault();
 			this.restoreUiState();
 			this.captureUrlInviteParams();
 
@@ -185,10 +188,17 @@ class SessionStore {
 				const skBytes = await loadQuickUnlockSecretBytes();
 				if (skBytes) {
 					try {
+						const savedFed = loadFederatedSession();
+						if (savedFed) {
+							this.federatedSession = savedFed;
+							this.custodyMode = 'federated';
+						}
 						const identity = await araliyaService.unlockWithSecretKeyBytes(skBytes, status);
 						await this.finishAuthenticatedUnlock(identity);
 					} catch {
 						await clearQuickUnlockSession();
+						clearFederatedSession();
+						this.federatedSession = null;
 					} finally {
 						skBytes.fill(0);
 					}
@@ -196,11 +206,9 @@ class SessionStore {
 			}
 
 			if (!this.isLoggedIn) {
-				this.onboardingStep = this.hasVault
-					? 'unlock'
-					: PRE_AUTH_STEPS.has(this.onboardingStep)
-						? this.onboardingStep
-						: 'welcome';
+				this.onboardingStep = PRE_AUTH_STEPS.has(this.onboardingStep)
+					? this.onboardingStep
+					: 'welcome';
 				this.persistUiState();
 			}
 		} finally {
@@ -229,12 +237,13 @@ class SessionStore {
 			) {
 				this.activeTab = parsed.activeTab;
 			}
-			if (
-				parsed.custodyMode === 'browser-encrypted' ||
-				parsed.custodyMode === 'password-vault-wiped' ||
-				parsed.custodyMode === 'manual-no-store'
-			) {
+			if (parsed.custodyMode === 'federated' || parsed.custodyMode === 'manual-no-store') {
 				this.custodyMode = parsed.custodyMode;
+			} else if (
+				parsed.custodyMode === 'browser-encrypted' ||
+				parsed.custodyMode === 'password-vault-wiped'
+			) {
+				this.custodyMode = 'manual-no-store';
 			}
 			if (typeof parsed.pendingVouchToken === 'string' && parsed.pendingVouchToken.trim()) {
 				this.pendingVouchToken = parsed.pendingVouchToken.trim();
@@ -849,29 +858,53 @@ class SessionStore {
 		this.navigateToStep('vouch');
 	}
 
-	async completeKeypairWithPassword(password: string): Promise<void> {
-		if (password.length < 8) {
-			throw new Error('Password must be at least 8 characters.');
-		}
+	async completeKeypairManually(): Promise<void> {
 		this.isAuthenticating = true;
 		try {
 			const { kp } = await this.ensureDraftKeypair();
-			const vaultJson = await araliyaService.createVaultJson(kp.secretKey, password);
-			saveStoredVault(vaultJson);
-			this.hasVault = true;
-			await this.installKeypairSession(kp, 'browser-encrypted');
+			clearFederatedSession();
+			this.federatedSession = null;
+			this.prefilledHandle = null;
+			await this.installKeypairSession(kp, 'manual-no-store');
 		} finally {
 			this.isAuthenticating = false;
 		}
 	}
 
-	async completeKeypairManually(): Promise<void> {
+	async completeFederatedAuth(
+		result: UnlockedAccountResult,
+		opts?: { username?: string; email?: string; authMethod?: string }
+	): Promise<void> {
+		if (!result.secretKey) {
+			throw new Error('Vault is not unlocked yet — complete passkey or PIN unlock first.');
+		}
 		this.isAuthenticating = true;
 		try {
-			const { kp } = await this.ensureDraftKeypair();
-			deleteStoredVault();
-			this.hasVault = false;
-			await this.installKeypairSession(kp, 'manual-no-store');
+			const status = await this.ensureConnectedRelay();
+			const publicKey =
+				result.publicKey || (await araliyaService.derivePublicKey(result.secretKey));
+			await saveQuickUnlockSecret(result.secretKey, publicKey);
+
+			const fedInfo: FederatedSessionInfo = {
+				accountId: result.accountId,
+				sessionToken: result.sessionToken,
+				sessionScope: result.sessionScope,
+				username: opts?.username?.trim() || undefined,
+				email: opts?.email?.trim() || undefined,
+				authMethod: opts?.authMethod?.trim() || undefined
+			};
+			saveFederatedSession(fedInfo);
+			this.federatedSession = fedInfo;
+			this.custodyMode = 'federated';
+
+			if (opts?.username?.trim()) {
+				this.prefilledHandle = opts.username.trim().replace(/^@+/, '');
+			}
+
+			const identity = await araliyaService.unlockWithSecretKey(result.secretKey, status);
+			this.pendingDraftKeypair = null;
+			await this.finishAuthenticatedUnlock(identity);
+			this.navigateToStep(this.isVouchExpired ? 'vouch-expired' : this.onboardingStep);
 		} finally {
 			this.isAuthenticating = false;
 		}
@@ -933,60 +966,10 @@ class SessionStore {
 		throw new Error('Unlock your session to export your private key.');
 	}
 
-	async applyCustodySelection(mode: KeyCustodyMode, newPassword?: string): Promise<void> {
-		if (mode === 'browser-encrypted') {
-			if (!this.hasVault) {
-				const pwd = newPassword ?? '';
-				if (pwd.length < 8) {
-					throw new Error('Password must be at least 8 characters to encrypt in browser.');
-				}
-				const payload = await this.getExportableSecretAndRecovery();
-				const vaultJson = await araliyaService.createVaultJson(payload.secretKey, pwd);
-				saveStoredVault(vaultJson);
-				this.hasVault = true;
-			}
-			this.custodyMode = 'browser-encrypted';
-		} else {
-			deleteStoredVault();
-			this.hasVault = false;
-			this.custodyMode = mode;
-		}
-		this.persistUiState();
-	}
-
-	async unlockWithPassword(password: string): Promise<void> {
-		const vaultJson = loadStoredVault();
-		if (!vaultJson) {
-			throw new Error('No local encrypted vault found. Create an account or paste your key.');
-		}
-		if (!password) {
-			throw new Error('Enter your vault password.');
-		}
-		this.isAuthenticating = true;
-		try {
-			const status = await this.ensureConnectedRelay();
-			const identity = await araliyaService.unlockWithVault(vaultJson, password, status);
-			const payload = await araliyaService.exportRecoveryPayload();
-			await saveQuickUnlockSecret(payload.secretKey, identity.userPubkey);
-			this.custodyMode = 'browser-encrypted';
-			this.pendingDraftKeypair = null;
-			await this.finishAuthenticatedUnlock(identity);
-			this.navigateToStep(this.isVouchExpired ? 'vouch-expired' : this.onboardingStep);
-		} finally {
-			this.isAuthenticating = false;
-		}
-	}
-
-	async unlockWithKeyInput(
-		rawKey: string,
-		options: { saveVault: boolean; password?: string }
-	): Promise<void> {
+	async unlockWithKeyInput(rawKey: string): Promise<void> {
 		const trimmed = rawKey.trim();
 		if (!trimmed) {
 			throw new Error('Paste your araliya-recovery:v1 key or base64 Ed25519 private key.');
-		}
-		if (options.saveVault && (options.password ?? '').length < 8) {
-			throw new Error('Local vault password must be at least 8 characters.');
 		}
 
 		this.isAuthenticating = true;
@@ -1000,18 +983,9 @@ class SessionStore {
 				kp = await araliyaService.importRecoveryKey(recovery);
 			}
 
-			if (options.saveVault) {
-				const vaultJson = await araliyaService.createVaultJson(
-					kp.secretKey,
-					options.password ?? ''
-				);
-				saveStoredVault(vaultJson);
-				this.hasVault = true;
-				this.custodyMode = 'browser-encrypted';
-			} else {
-				this.hasVault = hasStoredVault();
-				this.custodyMode = 'manual-no-store';
-			}
+			clearFederatedSession();
+			this.federatedSession = null;
+			this.custodyMode = 'manual-no-store';
 
 			const identity = await araliyaService.unlockWithSecretKey(kp.secretKey, status);
 			await saveQuickUnlockSecret(kp.secretKey, identity.userPubkey);
@@ -1321,17 +1295,6 @@ class SessionStore {
 		this.persistUiState();
 	}
 
-	setPreferredCustodyMode(
-		mode: 'browser-encrypted' | 'manual-no-store',
-		chosenInIntro?: boolean
-	): void {
-		this.custodyMode = mode;
-		if (chosenInIntro !== undefined) {
-			this.custodyChosenInIntro = chosenInIntro;
-		}
-		this.persistUiState();
-	}
-
 	setOnboardingStep(step: OnboardingStep, options?: { navigate?: boolean }): void {
 		this.onboardingStep = step;
 		this.persistUiState();
@@ -1356,6 +1319,7 @@ class SessionStore {
 		this.onboardingStep = 'feed';
 		this.activeTab = 'feed';
 		this.pendingDraftKeypair = null;
+		this.prefilledHandle = null;
 		this.persistUiState();
 		this.navigateToStep('feed');
 		if (ledgerStore.questions.length === 0 && this.relayStatus?.connected) {
@@ -1373,6 +1337,18 @@ class SessionStore {
 
 	async lock(options?: { navigate?: boolean }): Promise<void> {
 		this.stopExpiryMonitor();
+		if (
+			this.federatedSession?.sessionToken &&
+			this.relayStatus?.httpAvailable &&
+			this.relayStatus.baseUrl
+		) {
+			await logoutFederatedAccount(
+				this.relayStatus.baseUrl,
+				this.federatedSession.sessionToken
+			).catch(() => {});
+		}
+		clearFederatedSession();
+		this.federatedSession = null;
 		ledgerStore.clearInMemoryState();
 		await araliyaService.lock().catch(() => {});
 		await clearQuickUnlockSession();
@@ -1397,12 +1373,11 @@ class SessionStore {
 
 	async resetAccount(): Promise<void> {
 		await this.lock({ navigate: false });
-		deleteStoredVault();
 		deleteSealedDraft();
-		this.hasVault = false;
 		this.wantsUnlockScreen = false;
-		this.custodyMode = 'browser-encrypted';
-		this.custodyChosenInIntro = false;
+		this.custodyMode = 'manual-no-store';
+		this.federatedSession = null;
+		this.prefilledHandle = null;
 		this.pendingVouchToken = null;
 		this.pendingVouchInviter = null;
 		this.pendingVoucherPubkey = null;

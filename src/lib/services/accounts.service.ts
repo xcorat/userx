@@ -11,32 +11,47 @@
 
 import { browser } from '$app/environment';
 import { pubkeyToHex } from '$lib/services/araliya.service';
-import { loadDeviceWrappedMvk, saveDeviceWrappedMvk } from '$lib/services/vault.storage';
+import type { FederatedKeyslotEnvelope, FederatedMasterVault } from '$lib/types';
+
+export type MagicLinkPurpose = 'login' | 'signup' | 'verify_email' | 'link_email';
+
+export interface MagicLinkRequestResult {
+	status: string;
+	message: string;
+}
+
+export type OAuthProvider = 'google' | 'facebook' | 'x';
+
+export interface OAuthCallbackFragment {
+	provider?: OAuthProvider;
+	purpose?: string;
+	accountId?: string;
+	userPubkey?: string;
+	sessionToken?: string;
+	sessionScope?: 'full' | 'pending_vault_unlock';
+	needsVaultSetup: boolean;
+	linked: boolean;
+	error?: string;
+	errorMessage?: string;
+}
+
+export interface ExternalIdentityDto {
+	identity_id: string;
+	provider: OAuthProvider;
+	provider_subject: string;
+	provider_email?: string;
+	email_verified: boolean;
+	provider_handle?: string;
+	display_name?: string;
+	avatar_url?: string;
+	linked_at_ms: number;
+	last_login_at_ms?: number;
+}
 
 type WasmModule = typeof import('$wasm/araliya_net_wasm');
 
-export interface MasterVaultDto {
-	vault_id: string;
-	account_id: string;
-	user_pubkey: string;
-	vault_version: number;
-	aead_alg: 'xchacha20poly1305' | 'aes256gcm';
-	mvk_key_id_b64: string;
-	encrypted_ik_sk_b64: string;
-	pop_signature_b64: string;
-}
-
-export interface KeyslotEnvelopeDto {
-	slot_id: string;
-	vault_id: string;
-	account_id: string;
-	slot_type: 'passkey_prf' | 'opaque_password' | 'opaque_pin';
-	passkey_cred_id_b64?: string;
-	kdf_info: string;
-	slot_salt_b64: string;
-	prf_eval_salt_b64?: string;
-	wrapped_mvk_b64: string;
-}
+export type MasterVaultDto = FederatedMasterVault;
+export type KeyslotEnvelopeDto = FederatedKeyslotEnvelope;
 
 export interface UnlockedAccountResult {
 	accountId: string;
@@ -134,6 +149,42 @@ async function postJson<T>(
 		method: 'POST',
 		headers,
 		body: JSON.stringify(body)
+	});
+	const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+	if (!res.ok) {
+		const msg = typeof data.message === 'string' ? data.message : `HTTP ${res.status}`;
+		const err = new Error(msg) as Error & { status?: number; code?: string };
+		err.status = res.status;
+		if (typeof data.error === 'string') err.code = data.error;
+		throw err;
+	}
+	return data as T;
+}
+
+async function getJson<T>(baseUrl: string, path: string, sessionToken?: string): Promise<T> {
+	const headers: Record<string, string> = {};
+	if (sessionToken) {
+		headers.Authorization = `Bearer ${sessionToken}`;
+	}
+	const res = await fetch(`${trimBaseUrl(baseUrl)}${path}`, {
+		method: 'GET',
+		headers
+	});
+	const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+	if (!res.ok) {
+		const msg = typeof data.message === 'string' ? data.message : `HTTP ${res.status}`;
+		const err = new Error(msg) as Error & { status?: number; code?: string };
+		err.status = res.status;
+		if (typeof data.error === 'string') err.code = data.error;
+		throw err;
+	}
+	return data as T;
+}
+
+async function deleteJson<T>(baseUrl: string, path: string, sessionToken: string): Promise<T> {
+	const res = await fetch(`${trimBaseUrl(baseUrl)}${path}`, {
+		method: 'DELETE',
+		headers: { Authorization: `Bearer ${sessionToken}` }
 	});
 	const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
 	if (!res.ok) {
@@ -506,7 +557,6 @@ export async function registerWithPasskey(
 
 		let vault: MasterVaultDto | undefined;
 		let keyslot: KeyslotEnvelopeDto | undefined;
-		let mvkBytesForCache: Uint8Array | null = null;
 
 		if (prfSupported && prfBytes) {
 			if (startResp.is_new_account && popSig) {
@@ -522,7 +572,6 @@ export async function registerWithPasskey(
 				) as { vault: MasterVaultDto; keyslot: KeyslotEnvelopeDto; mvkB64: string };
 				vault = created.vault;
 				keyslot = created.keyslot;
-				mvkBytesForCache = base64UrlToBytes(created.mvkB64);
 			} else if (opts.mvkB64) {
 				keyslot = wasm.wrapMvkKeyslotWithPrf(
 					startResp.account_id,
@@ -559,14 +608,6 @@ export async function registerWithPasskey(
 			},
 			opts.existingSessionToken
 		);
-
-		if (mvkBytesForCache) {
-			try {
-				await saveDeviceWrappedMvk(finResp.account_id, mvkBytesForCache);
-			} finally {
-				mvkBytesForCache.fill(0);
-			}
-		}
 
 		const isPending = finResp.session_scope === 'pending_vault_unlock';
 		return {
@@ -641,12 +682,6 @@ export async function loginWithPasskey(
 				JSON.stringify(prfSlot),
 				prfBytes
 			) as { secretKey: string; publicKey: string; x25519Pubkey: string; mvkB64: string };
-			const mvkCopy = base64UrlToBytes(unlocked.mvkB64);
-			try {
-				await saveDeviceWrappedMvk(finResp.account_id, mvkCopy);
-			} finally {
-				mvkCopy.fill(0);
-			}
 			return {
 				accountId: finResp.account_id,
 				userPubkeyHex: finResp.user_pubkey,
@@ -656,30 +691,6 @@ export async function loginWithPasskey(
 				publicKey: unlocked.publicKey,
 				x25519Pubkey: unlocked.x25519Pubkey
 			};
-		}
-
-		// Non-PRF fallback: attempt 1-tap local unlock from IndexedDB non-extractable CryptoKey cache.
-		if (finResp.vault) {
-			const cachedMvk = await loadDeviceWrappedMvk(finResp.account_id);
-			if (cachedMvk) {
-				try {
-					const unlocked = wasm.unlockMasterVaultWithMvk(
-						JSON.stringify(finResp.vault),
-						cachedMvk
-					) as { secretKey: string; publicKey: string; x25519Pubkey: string };
-					return {
-						accountId: finResp.account_id,
-						userPubkeyHex: finResp.user_pubkey,
-						sessionToken: finResp.session_token,
-						sessionScope: finResp.session_scope,
-						secretKey: unlocked.secretKey,
-						publicKey: unlocked.publicKey,
-						x25519Pubkey: unlocked.x25519Pubkey
-					};
-				} finally {
-					cachedMvk.fill(0);
-				}
-			}
 		}
 
 		return {
@@ -737,7 +748,6 @@ export async function setupOpaquePin(
 
 	let vault: MasterVaultDto | undefined;
 	let keyslot: KeyslotEnvelopeDto;
-	let mvkBytesForCache: Uint8Array;
 
 	if (opts?.mvkB64) {
 		keyslot = wasm.wrapMvkKeyslotWithOpaque(
@@ -749,7 +759,6 @@ export async function setupOpaquePin(
 			opts.mvkB64,
 			regFin.exportKeyB64
 		) as KeyslotEnvelopeDto;
-		mvkBytesForCache = base64UrlToBytes(opts.mvkB64);
 	} else {
 		const created = wasm.createMasterVaultWithOpaque(
 			startResp.account_id,
@@ -762,7 +771,6 @@ export async function setupOpaquePin(
 		) as { vault: MasterVaultDto; keyslot: KeyslotEnvelopeDto; mvkB64: string };
 		vault = created.vault;
 		keyslot = created.keyslot;
-		mvkBytesForCache = base64UrlToBytes(created.mvkB64);
 	}
 
 	const finResp = await postJson<{
@@ -782,12 +790,6 @@ export async function setupOpaquePin(
 		},
 		sessionToken
 	);
-
-	try {
-		await saveDeviceWrappedMvk(finResp.account_id, mvkBytesForCache);
-	} finally {
-		mvkBytesForCache.fill(0);
-	}
 
 	return {
 		accountId: finResp.account_id,
@@ -846,13 +848,6 @@ export async function unlockWithOpaquePin(
 		JSON.stringify(pinSlot),
 		loginFin.exportKeyB64
 	) as { secretKey: string; publicKey: string; x25519Pubkey: string; mvkB64: string };
-
-	const mvkCopy = base64UrlToBytes(unlocked.mvkB64);
-	try {
-		await saveDeviceWrappedMvk(finResp.account_id, mvkCopy);
-	} finally {
-		mvkCopy.fill(0);
-	}
 
 	return {
 		accountId: finResp.account_id,
@@ -946,4 +941,366 @@ export async function recoverAccountWithToken(
 		publicKey: recovered.publicKey,
 		x25519Pubkey: recovered.x25519Pubkey
 	};
+}
+
+// ============================================================================
+// Phase 6: Email Magic Links
+// ============================================================================
+
+/** Request a passwordless email magic link (relay always returns generic 202 Accepted). */
+export async function requestMagicLink(
+	baseUrl: string,
+	email: string,
+	opts?: { purpose?: MagicLinkPurpose; clientRedirect?: string; sessionToken?: string }
+): Promise<MagicLinkRequestResult> {
+	return postJson<MagicLinkRequestResult>(
+		baseUrl,
+		'/accounts/magic-link/request',
+		{
+			email,
+			purpose: opts?.purpose,
+			client_redirect: opts?.clientRedirect
+		},
+		opts?.sessionToken
+	);
+}
+
+/** Extract `#magic_token=...` from the URL hash and clear the fragment via `history.replaceState`. */
+export function extractMagicTokenFromHash(hash?: string): string | null {
+	const raw = hash ?? (browser ? window.location.hash : '');
+	if (!raw || raw.length < 2) return null;
+	const params = new URLSearchParams(raw.startsWith('#') ? raw.slice(1) : raw);
+	const token = params.get('magic_token');
+	if (token && browser && hash === undefined) {
+		window.history.replaceState(null, '', window.location.pathname + window.location.search);
+	}
+	return token?.trim() || null;
+}
+
+/** Verify a magic link token; returns pending vault setup or unlock state (no localStorage MVK cache). */
+export async function verifyMagicLinkToken(
+	baseUrl: string,
+	token: string,
+	deviceLabel?: string
+): Promise<UnlockedAccountResult & { email: string; emailVerified: boolean; needsVaultSetup: boolean }> {
+	const resp = await postJson<{
+		account_id: string;
+		email: string;
+		email_verified: boolean;
+		user_pubkey?: string;
+		session_token: string;
+		session_scope: 'full' | 'pending_vault_unlock';
+		needs_vault_setup: boolean;
+		vault?: MasterVaultDto;
+		keyslots?: KeyslotEnvelopeDto[];
+	}>(baseUrl, '/accounts/magic-link/verify', { token, device_label: deviceLabel });
+
+	return {
+		accountId: resp.account_id,
+		userPubkeyHex: resp.user_pubkey ?? '',
+		sessionToken: resp.session_token,
+		sessionScope: resp.session_scope,
+		email: resp.email,
+		emailVerified: resp.email_verified,
+		needsVaultSetup: resp.needs_vault_setup,
+		needsPinSetup: resp.needs_vault_setup,
+		needsPinUnlock: !resp.needs_vault_setup,
+		vault: resp.vault ?? null,
+		keyslots: resp.keyslots ?? []
+	};
+}
+
+// ============================================================================
+// Phase 7: Social OAuth / OIDC & Pending Vault Binding
+// ============================================================================
+
+/** Build the browser navigation URL to start an OAuth login flow. */
+export function getOAuthStartUrl(
+	baseUrl: string,
+	provider: OAuthProvider,
+	clientRedirect?: string
+): string {
+	const url = new URL(`${trimBaseUrl(baseUrl)}/accounts/oauth/${provider}/start`);
+	url.searchParams.set('purpose', 'login');
+	if (clientRedirect) {
+		url.searchParams.set('client_redirect', clientRedirect);
+	}
+	return url.toString();
+}
+
+/** Start an authenticated provider-link OAuth flow (`mode=json` with Bearer token). */
+export async function startOAuthLink(
+	baseUrl: string,
+	sessionToken: string,
+	provider: OAuthProvider,
+	clientRedirect?: string
+): Promise<{ authorize_url: string; provider: OAuthProvider; purpose: string }> {
+	const params = new URLSearchParams({ purpose: 'link', mode: 'json' });
+	if (clientRedirect) {
+		params.set('client_redirect', clientRedirect);
+	}
+	return getJson(
+		baseUrl,
+		`/accounts/oauth/${provider}/start?${params.toString()}`,
+		sessionToken
+	);
+}
+
+/** Parse OAuth callback parameters from the URL `#` fragment and clear the hash. */
+export function parseOAuthCallbackHash(hash?: string): OAuthCallbackFragment | null {
+	const raw = hash ?? (browser ? window.location.hash : '');
+	if (!raw || raw.length < 2) return null;
+	const params = new URLSearchParams(raw.startsWith('#') ? raw.slice(1) : raw);
+	const hasOAuth =
+		params.has('oauth_provider') || params.has('oauth_error') || params.has('oauth_linked');
+	if (!hasOAuth) return null;
+	if (browser && hash === undefined) {
+		window.history.replaceState(null, '', window.location.pathname + window.location.search);
+	}
+	const providerRaw = params.get('oauth_provider');
+	const provider =
+		providerRaw === 'google' || providerRaw === 'facebook' || providerRaw === 'x'
+			? providerRaw
+			: undefined;
+	const scopeRaw = params.get('session_scope');
+	const sessionScope =
+		scopeRaw === 'full' || scopeRaw === 'pending_vault_unlock' ? scopeRaw : undefined;
+	return {
+		provider,
+		purpose: params.get('oauth_purpose') ?? undefined,
+		accountId: params.get('account_id') ?? undefined,
+		userPubkey: params.get('user_pubkey') ?? undefined,
+		sessionToken: params.get('session_token') ?? undefined,
+		sessionScope,
+		needsVaultSetup: params.get('needs_vault_setup') === 'true',
+		linked: params.get('oauth_linked') === 'true',
+		error: params.get('oauth_error') ?? undefined,
+		errorMessage: params.get('oauth_error_message') ?? undefined
+	};
+}
+
+/** Fetch vault metadata for a pending OAuth session and try local device MVK cache unlock. */
+export async function completeOAuthPendingSession(
+	baseUrl: string,
+	callback: OAuthCallbackFragment
+): Promise<UnlockedAccountResult & { needsVaultSetup: boolean }> {
+	if (callback.error) {
+		throw new Error(callback.errorMessage || callback.error);
+	}
+	if (!callback.accountId || !callback.sessionToken) {
+		throw new Error('OAuth callback fragment missing account_id or session_token');
+	}
+	if (callback.needsVaultSetup) {
+		return {
+			accountId: callback.accountId,
+			userPubkeyHex: callback.userPubkey ?? '',
+			sessionToken: callback.sessionToken,
+			sessionScope: 'pending_vault_unlock',
+			needsVaultSetup: true,
+			needsPinSetup: true,
+			vault: null,
+			keyslots: []
+		};
+	}
+
+	const vaultResp = await getJson<{
+		vault?: MasterVaultDto;
+		keyslots: KeyslotEnvelopeDto[];
+	}>(baseUrl, '/accounts/vault', callback.sessionToken);
+
+	return {
+		accountId: callback.accountId,
+		userPubkeyHex: callback.userPubkey ?? '',
+		sessionToken: callback.sessionToken,
+		sessionScope: 'pending_vault_unlock',
+		needsVaultSetup: false,
+		needsPinUnlock: true,
+		vault: vaultResp.vault ?? null,
+		keyslots: vaultResp.keyslots ?? []
+	};
+}
+
+/** Complete initial vault binding on a pending Magic Link / OAuth account using an OPAQUE PIN. */
+export async function completePendingSetupWithOpaquePin(
+	baseUrl: string,
+	sessionToken: string,
+	accountId: string,
+	pin: string,
+	secretKeyB64?: string
+): Promise<UnlockedAccountResult> {
+	const wasm = await ensureWasm();
+	const kp = secretKeyB64
+		? {
+				secretKey: secretKeyB64,
+				publicKey: wasm.derivePublicKey(secretKeyB64),
+				x25519Pubkey: ''
+			}
+		: (wasm.generateKeypair() as { secretKey: string; publicKey: string; x25519Pubkey: string });
+	const userPubkeyHex = pubkeyToHex(kp.publicKey);
+	const res = await setupOpaquePin(baseUrl, sessionToken, accountId, userPubkeyHex, kp.secretKey, pin);
+	return {
+		...res,
+		publicKey: kp.publicKey,
+		x25519Pubkey: kp.x25519Pubkey
+	};
+}
+
+/** Complete initial vault binding on a pending Magic Link / OAuth account using a Passkey with WebAuthn PRF. */
+export async function completePendingSetupWithPasskeyPrf(
+	baseUrl: string,
+	sessionToken: string,
+	label?: string,
+	deviceLabel?: string,
+	secretKeyB64?: string
+): Promise<UnlockedAccountResult> {
+	if (!browser || !navigator.credentials?.create) {
+		throw new Error('WebAuthn Passkeys are not supported in this browser');
+	}
+	const wasm = await ensureWasm();
+	const kp = secretKeyB64
+		? {
+				secretKey: secretKeyB64,
+				publicKey: wasm.derivePublicKey(secretKeyB64),
+				x25519Pubkey: ''
+			}
+		: (wasm.generateKeypair() as { secretKey: string; publicKey: string; x25519Pubkey: string });
+	const userPubkeyHex = pubkeyToHex(kp.publicKey);
+
+	const startResp = await postJson<{
+		ceremony_id: string;
+		account_id: string;
+		vault_id: string;
+		slot_id: string;
+		pop_nonce_b64?: string;
+		timestamp_ms: number;
+		prf_eval_salt_b64: string;
+		creation_options: Record<string, unknown>;
+	}>(
+		baseUrl,
+		'/accounts/passkey/register/start',
+		{ user_pubkey: userPubkeyHex, label },
+		sessionToken
+	);
+	if (!startResp.pop_nonce_b64) {
+		throw new Error('Relay did not return pop_nonce_b64 for pending passkey vault binding');
+	}
+
+	const prfSalt = base64UrlToBytes(startResp.prf_eval_salt_b64);
+	const cred = (await navigator.credentials.create({
+		publicKey: decodeCreationOptions(startResp.creation_options, prfSalt)
+	})) as PublicKeyCredential | null;
+	if (!cred) {
+		throw new Error('Passkey creation was cancelled');
+	}
+
+	const scrubbed = scrubWebAuthnCredentialJson(cred);
+	let prfBytes = scrubbed.prfFirst;
+	let prfSupported = scrubbed.prfEnabled;
+
+	try {
+		if (prfSupported && !prfBytes) {
+			const challenge = new Uint8Array(new ArrayBuffer(32));
+			crypto.getRandomValues(challenge);
+			const followUp = (await navigator.credentials.get({
+				publicKey: {
+					challenge,
+					allowCredentials: [{ id: cred.rawId, type: 'public-key' }],
+					userVerification: 'required',
+					extensions: { prf: { eval: { first: prfSalt } } }
+				} as PublicKeyCredentialRequestOptions
+			})) as PublicKeyCredential | null;
+			if (followUp) {
+				prfBytes = scrubWebAuthnCredentialJson(followUp).prfFirst;
+			}
+			if (!prfBytes) prfSupported = false;
+		}
+		if (!prfSupported || !prfBytes) {
+			throw new Error('This authenticator does not support WebAuthn PRF; use OPAQUE PIN setup');
+		}
+
+		const credIdB64 = bytesToBase64Url(new Uint8Array(cred.rawId));
+		const popSig = wasm.signAccountPop(
+			kp.secretKey,
+			'register_passkey',
+			startResp.ceremony_id,
+			startResp.pop_nonce_b64,
+			startResp.timestamp_ms
+		);
+		const created = wasm.createMasterVaultWithPrf(
+			startResp.account_id,
+			startResp.vault_id,
+			startResp.slot_id,
+			credIdB64,
+			startResp.prf_eval_salt_b64,
+			kp.secretKey,
+			prfBytes,
+			popSig
+		) as { vault: MasterVaultDto; keyslot: KeyslotEnvelopeDto; mvkB64: string };
+
+		const finResp = await postJson<{
+			account_id: string;
+			user_pubkey: string;
+			session_scope?: 'full' | 'pending_vault_unlock';
+		}>(
+			baseUrl,
+			'/accounts/passkey/register/finish',
+			{
+				ceremony_id: startResp.ceremony_id,
+				credential: scrubbed.payload,
+				prf_supported: true,
+				label,
+				vault: created.vault,
+				keyslot: created.keyslot,
+				pop_signature_b64: popSig,
+				device_label: deviceLabel
+			},
+			sessionToken
+		);
+
+		return {
+			accountId: finResp.account_id,
+			userPubkeyHex: finResp.user_pubkey,
+			sessionToken,
+			sessionScope: finResp.session_scope ?? 'full',
+			secretKey: kp.secretKey,
+			publicKey: kp.publicKey,
+			x25519Pubkey: kp.x25519Pubkey
+		};
+	} finally {
+		prfBytes?.fill(0);
+	}
+}
+
+/** List linked social OAuth / OIDC identities for the active full session. */
+export async function listLinkedIdentities(
+	baseUrl: string,
+	sessionToken: string
+): Promise<ExternalIdentityDto[]> {
+	const resp = await getJson<{ identities: ExternalIdentityDto[] }>(
+		baseUrl,
+		'/accounts/identities',
+		sessionToken
+	);
+	return resp.identities;
+}
+
+/** Unlink a social OAuth / OIDC identity (dual anti-lockout enforced by relay). */
+export async function unlinkIdentity(
+	baseUrl: string,
+	sessionToken: string,
+	provider: OAuthProvider
+): Promise<void> {
+	await deleteJson<{ deleted: boolean }>(
+		baseUrl,
+		`/accounts/identities/${provider}`,
+		sessionToken
+	);
+}
+
+/** Revoke the active federated account session on the relay. */
+export async function logoutFederatedAccount(
+	baseUrl: string,
+	sessionToken: string
+): Promise<void> {
+	await postJson<{ status: string }>(baseUrl, '/accounts/logout', {}, sessionToken);
 }

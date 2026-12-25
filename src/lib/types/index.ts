@@ -64,10 +64,55 @@ export interface VouchRequestItem {
 	status: 'pending' | 'approved' | 'declined';
 }
 
-export type KeyCustodyMode =
-	| 'browser-encrypted'
-	| 'password-vault-wiped'
-	| 'manual-no-store';
+export type KeyCustodyMode = 'federated' | 'manual-no-store';
+
+export interface FederatedMasterVault {
+	vault_id: string;
+	account_id: string;
+	user_pubkey: string;
+	vault_version: number;
+	aead_alg: 'xchacha20poly1305' | 'aes256gcm';
+	mvk_key_id_b64: string;
+	encrypted_ik_sk_b64: string;
+	pop_signature_b64: string;
+}
+
+export interface FederatedKeyslotEnvelope {
+	slot_id: string;
+	vault_id: string;
+	account_id: string;
+	slot_type: 'passkey_prf' | 'opaque_password' | 'opaque_pin';
+	passkey_cred_id_b64?: string;
+	kdf_info: string;
+	slot_salt_b64: string;
+	prf_eval_salt_b64?: string;
+	wrapped_mvk_b64: string;
+}
+
+export interface FederatedSessionInfo {
+	accountId: string;
+	sessionToken: string;
+	sessionScope: 'full' | 'pending_vault_unlock';
+	username?: string;
+	email?: string;
+	authMethod?: string;
+}
+
+export interface PendingFederatedAuthState {
+	mode: 'setup' | 'unlock';
+	source: 'passkey' | 'magic-link' | 'oauth';
+	accountId: string;
+	userPubkeyHex: string;
+	sessionToken: string;
+	secretKey?: string;
+	publicKey?: string;
+	x25519Pubkey?: string;
+	username?: string;
+	email?: string;
+	provider?: 'google' | 'facebook' | 'x';
+	vault?: FederatedMasterVault | null;
+	keyslots?: FederatedKeyslotEnvelope[];
+}
 
 export type AppTab = 'feed' | 'users' | 'dashboard';
 

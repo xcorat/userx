@@ -7,6 +7,17 @@
 
 	$effect(() => {
 		if (!sessionStore.isInitialized) return;
+		const hash = window.location.hash;
+		if (
+			hash &&
+			(hash.includes('magic_token=') ||
+				hash.includes('oauth_provider=') ||
+				hash.includes('oauth_error=') ||
+				hash.includes('oauth_linked='))
+		) {
+			goto(`/auth/callback${hash}`, { replaceState: true });
+			return;
+		}
 		const target = getDefaultRouteForSession(sessionStore);
 		if (target !== '/') {
 			goto(target, { replaceState: true });

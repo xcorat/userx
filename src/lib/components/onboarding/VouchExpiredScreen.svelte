@@ -104,7 +104,7 @@
 				Local Identity Preserved
 			</div>
 			<p class="leading-relaxed text-muted-foreground">
-				Your encrypted keypair vault{stagedUsername ? ` and staged handle (@${stagedUsername})` : ''} remain safely stored on this device. Ask another member for a new invite link or vouch token—or pick a new voucher once member selection is enabled.
+				Your active identity session{stagedUsername ? ` and staged handle (@${stagedUsername})` : ''} remain preserved in this tab. Ask another member for a new invite link or vouch token—or pick a new voucher once member selection is enabled.
 			</p>
 		</div>
 

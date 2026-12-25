@@ -1,16 +1,16 @@
 import { browser } from '$app/environment';
+import type { FederatedSessionInfo } from '$lib/types';
 
-const VAULT_STORAGE_KEY = 'araliya_vault_v1';
 const PENDING_DRAFT_STORAGE_KEY = 'araliya_pending_draft_v1';
 const SESSION_TOKEN_KEY = 'araliya_session_token';
+const FEDERATED_SESSION_KEY = 'araliya_federated_session_v1';
 const IDB_NAME = 'araliya_userx_keys';
-const IDB_VERSION = 2;
+const IDB_VERSION = 3;
 const IDB_STORE = 'session_keys';
-const IDB_MVK_STORE = 'device_mvk_keys';
 const IDB_SESSION_KEY = 'araliya_session_key';
-const DEVICE_MVK_PREFIX = 'araliya_device_mvk_v1:';
+const LEGACY_DEVICE_MVK_PREFIX = 'araliya_device_mvk_v1:';
 
-const LEGACY_KEYS = ['userx_session_v1', 'userx_ledger_v1'] as const;
+const LEGACY_KEYS = ['userx_session_v1', 'userx_ledger_v1', 'araliya_vault_v1'] as const;
 
 interface QuickUnlockToken {
 	iv: string;
@@ -47,8 +47,8 @@ function openKeyDb(): Promise<IDBDatabase> {
 			if (!db.objectStoreNames.contains(IDB_STORE)) {
 				db.createObjectStore(IDB_STORE);
 			}
-			if (!db.objectStoreNames.contains(IDB_MVK_STORE)) {
-				db.createObjectStore(IDB_MVK_STORE);
+			if (db.objectStoreNames.contains('device_mvk_keys')) {
+				db.deleteObjectStore('device_mvk_keys');
 			}
 		};
 		req.onsuccess = () => resolve(req.result);
@@ -82,32 +82,22 @@ async function idbOp<T>(
 	return idbOpInStore(IDB_STORE, mode, run);
 }
 
-/** Remove legacy plaintext session and ledger keys from `localStorage`. */
+/** Remove legacy plaintext session/ledger keys and any persistent localStorage vaults. */
 export function purgeLegacyPlaintextStorage(): void {
 	if (!browser) return;
 	for (const key of LEGACY_KEYS) {
 		localStorage.removeItem(key);
 	}
-}
-
-export function hasStoredVault(): boolean {
-	return loadStoredVault() !== null;
-}
-
-export function loadStoredVault(): string | null {
-	if (!browser) return null;
-	const raw = localStorage.getItem(VAULT_STORAGE_KEY);
-	return raw && raw.trim().length > 0 ? raw : null;
-}
-
-export function saveStoredVault(vaultJson: string): void {
-	if (!browser) return;
-	localStorage.setItem(VAULT_STORAGE_KEY, vaultJson);
-}
-
-export function deleteStoredVault(): void {
-	if (!browser) return;
-	localStorage.removeItem(VAULT_STORAGE_KEY);
+	const keysToRemove: string[] = [];
+	for (let i = 0; i < localStorage.length; i += 1) {
+		const key = localStorage.key(i);
+		if (key && key.startsWith(LEGACY_DEVICE_MVK_PREFIX)) {
+			keysToRemove.push(key);
+		}
+	}
+	for (const key of keysToRemove) {
+		localStorage.removeItem(key);
+	}
 }
 
 export function loadSealedDraft(): string | null {
@@ -219,91 +209,46 @@ export async function clearQuickUnlockSession(): Promise<void> {
 	}
 }
 
-interface DeviceWrappedMvkRecord {
-	iv: string;
-	ciphertext: string;
+/**
+ * Persist ephemeral federated account session metadata for the active browser tab only
+ * (cleared when the tab closes or on sign-out).
+ */
+export function saveFederatedSession(info: FederatedSessionInfo): void {
+	if (!browser) return;
+	sessionStorage.setItem(FEDERATED_SESSION_KEY, JSON.stringify(info));
 }
 
-/**
- * Persist a 32-byte `MasterVaultKey` (`mvk`) encrypted in `localStorage` under a
- * device-bound non-extractable WebCrypto `AES-GCM` `CryptoKey` stored in IndexedDB.
- * Enables 1-tap repeat login on non-PRF Passkey browsers after initial PIN unlock.
- */
-export async function saveDeviceWrappedMvk(
-	accountId: string,
-	mvkBytes: Uint8Array
-): Promise<void> {
-	if (!browser || !crypto?.subtle || typeof indexedDB === 'undefined') return;
-	if (mvkBytes.length !== 32) return;
-	const copy = new Uint8Array(new ArrayBuffer(32));
-	copy.set(mvkBytes);
-	try {
-		const kek = await crypto.subtle.generateKey(
-			{ name: 'AES-GCM', length: 256 },
-			false,
-			['encrypt', 'decrypt']
-		);
-		const iv = new Uint8Array(new ArrayBuffer(12));
-		crypto.getRandomValues(iv);
-		const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, kek, copy);
-		await idbOpInStore(IDB_MVK_STORE, 'readwrite', (store) => store.put(kek, accountId));
-		const record: DeviceWrappedMvkRecord = {
-			iv: bytesToBase64(iv),
-			ciphertext: bytesToBase64(new Uint8Array(encrypted))
-		};
-		localStorage.setItem(`${DEVICE_MVK_PREFIX}${accountId}`, JSON.stringify(record));
-	} catch {
-		await clearDeviceWrappedMvk(accountId);
-	} finally {
-		copy.fill(0);
-	}
-}
-
-/**
- * Load a cached 32-byte `MasterVaultKey` for `accountId` on this browser.
- * Callers must zero the returned `Uint8Array` with `.fill(0)` immediately after use.
- */
-export async function loadDeviceWrappedMvk(accountId: string): Promise<Uint8Array | null> {
-	if (!browser || !crypto?.subtle || typeof indexedDB === 'undefined') return null;
-	const raw = localStorage.getItem(`${DEVICE_MVK_PREFIX}${accountId}`);
+export function loadFederatedSession(): FederatedSessionInfo | null {
+	if (!browser) return null;
+	const raw = sessionStorage.getItem(FEDERATED_SESSION_KEY);
 	if (!raw) return null;
 	try {
-		const parsed = JSON.parse(raw) as Partial<DeviceWrappedMvkRecord>;
-		if (!parsed.iv || !parsed.ciphertext) {
-			await clearDeviceWrappedMvk(accountId);
+		const parsed = JSON.parse(raw) as Partial<FederatedSessionInfo>;
+		if (
+			typeof parsed.accountId !== 'string' ||
+			!parsed.accountId ||
+			typeof parsed.sessionToken !== 'string' ||
+			!parsed.sessionToken
+		) {
+			clearFederatedSession();
 			return null;
 		}
-		const kek = await idbOpInStore<CryptoKey | undefined>(IDB_MVK_STORE, 'readonly', (store) =>
-			store.get(accountId)
-		);
-		if (!kek) {
-			await clearDeviceWrappedMvk(accountId);
-			return null;
-		}
-		const iv = base64ToBytes(parsed.iv);
-		const ciphertext = base64ToBytes(parsed.ciphertext);
-		const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, kek, ciphertext);
-		const out = new Uint8Array(pt);
-		if (out.length !== 32) {
-			out.fill(0);
-			await clearDeviceWrappedMvk(accountId);
-			return null;
-		}
-		return out;
+		return {
+			accountId: parsed.accountId,
+			sessionToken: parsed.sessionToken,
+			sessionScope:
+				parsed.sessionScope === 'pending_vault_unlock' ? 'pending_vault_unlock' : 'full',
+			username: typeof parsed.username === 'string' ? parsed.username : undefined,
+			email: typeof parsed.email === 'string' ? parsed.email : undefined,
+			authMethod: typeof parsed.authMethod === 'string' ? parsed.authMethod : undefined
+		};
 	} catch {
-		await clearDeviceWrappedMvk(accountId);
+		clearFederatedSession();
 		return null;
 	}
 }
 
-/** Remove the device-local cached `mvk` wrapper and IndexedDB `CryptoKey` for `accountId`. */
-export async function clearDeviceWrappedMvk(accountId: string): Promise<void> {
+export function clearFederatedSession(): void {
 	if (!browser) return;
-	localStorage.removeItem(`${DEVICE_MVK_PREFIX}${accountId}`);
-	if (typeof indexedDB === 'undefined') return;
-	try {
-		await idbOpInStore(IDB_MVK_STORE, 'readwrite', (store) => store.delete(accountId));
-	} catch {
-		// Ignore IndexedDB cleanup failures
-	}
+	sessionStorage.removeItem(FEDERATED_SESSION_KEY);
 }

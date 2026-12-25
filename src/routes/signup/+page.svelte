@@ -3,12 +3,8 @@
 	import { sessionStore } from '$lib/stores/session.svelte';
 	import IntroAmbientSurface from '$lib/components/onboarding/IntroAmbientSurface.svelte';
 	import AraliyaBrandHeader from '$lib/components/onboarding/AraliyaBrandHeader.svelte';
-	import KeypairCustodyScreen from '$lib/components/onboarding/KeypairCustodyScreen.svelte';
+	import AuthChoiceScreen from '$lib/components/onboarding/AuthChoiceScreen.svelte';
 	import { RefreshCw } from 'lucide-svelte';
-
-	let preferredCustodyMode = $derived<'browser-encrypted' | 'manual-no-store'>(
-		sessionStore.custodyMode === 'manual-no-store' ? 'manual-no-store' : 'browser-encrypted'
-	);
 </script>
 
 {#if !sessionStore.isInitialized}
@@ -27,14 +23,13 @@
 			onFeed={() => sessionStore.setOnboardingStep('feed')}
 		/>
 
-		<div class="relative z-10 flex h-dvh w-full items-start justify-center overflow-y-auto px-4 pt-16 pb-8 sm:items-center">
-			<KeypairCustodyScreen
-				isActive={true}
-				{preferredCustodyMode}
-				custodyChosenInIntro={sessionStore.custodyChosenInIntro}
-				onChangeCustodyMode={(mode) => sessionStore.setPreferredCustodyMode(mode, true)}
+		<div class="relative z-10 flex h-dvh w-full items-start justify-center overflow-y-auto px-4 pt-20 pb-10 sm:items-center">
+			<AuthChoiceScreen
 				onBackToTools={() => goto('/intro/tools')}
 				onReplayIntro={() => goto('/intro/entry')}
+				onSelectFederated={() => goto('/signup/federated')}
+				onSelectP2p={() => goto('/signup/p2p')}
+				onGoLogin={() => sessionStore.openUnlockScreen()}
 			/>
 		</div>
 	</div>

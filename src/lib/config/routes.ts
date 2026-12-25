@@ -58,15 +58,11 @@ export function getRouteForOnboardingStep(step: OnboardingStep): string {
 export function getDefaultRouteForSession(session: {
 	isLoggedIn: boolean;
 	wantsUnlockScreen: boolean;
-	hasVault: boolean;
 	isVouchExpired: boolean;
 	onboardingStep: OnboardingStep;
 }): string {
 	if (!session.isLoggedIn) {
-		if (
-			session.wantsUnlockScreen ||
-			(session.hasVault && !['welcome', 'keypair'].includes(session.onboardingStep))
-		) {
+		if (session.wantsUnlockScreen) {
 			return '/login';
 		}
 		if (session.onboardingStep === 'keypair') return '/signup';

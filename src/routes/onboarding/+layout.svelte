@@ -22,7 +22,7 @@
 	$effect(() => {
 		if (!sessionStore.isInitialized) return;
 		if (!sessionStore.isLoggedIn) {
-			goto(sessionStore.hasVault ? '/login' : '/intro/entry', { replaceState: true });
+			goto(sessionStore.wantsUnlockScreen ? '/login' : '/intro/entry', { replaceState: true });
 			return;
 		}
 		if (sessionStore.isVouchExpired && !isExpiredRoute) {
