@@ -25,6 +25,8 @@
 			sessionStore.onboardingStep === 'feed' &&
 			!sessionStore.isVouchExpired &&
 			(page.url.pathname === '/' ||
+				page.url.pathname.startsWith('/channels') ||
+				page.url.pathname.startsWith('/c/') ||
 				page.url.pathname.startsWith('/users') ||
 				page.url.pathname.startsWith('/dashboard'))
 	);
@@ -35,7 +37,9 @@
 			? 'dashboard'
 			: page.url.pathname.startsWith('/users')
 				? 'users'
-				: sessionStore.activeTab
+				: page.url.pathname.startsWith('/channels') || page.url.pathname.startsWith('/c/')
+					? 'feed'
+					: sessionStore.activeTab
 	);
 
 	function openFeed() {

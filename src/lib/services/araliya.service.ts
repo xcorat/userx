@@ -10,6 +10,7 @@ import {
 } from '$lib/config/genesis.config';
 import type {
 	CampaignFlow,
+	CampaignPublicConfig,
 	CampaignStatus,
 	CampaignStep,
 	CampaignSummary,
@@ -21,6 +22,7 @@ import type {
 	GeneratedKeypair,
 	IssuedVouchCard,
 	OpenVouchRequestItem,
+	PrivateCampaignState,
 	ProfileFieldKey,
 	PublicProfileField,
 	QuestionItem,
@@ -32,6 +34,7 @@ import type {
 	VouchInspection,
 	VouchRequestItem
 } from '$lib/types';
+import { parseCampaignPublicConfig } from '$lib/utils/campaign-scoring';
 import {
 	parseOnboardingManifest,
 	type OnboardingManifest
@@ -1348,6 +1351,60 @@ class AraliyaService {
 			totalResponses: raw.total_responses ?? 0,
 			counts
 		};
+	}
+
+	async deleteChannelResponse(channelSlug: string, questionCidHex: string): Promise<void> {
+		const app = await this.ensureConnected();
+		await app.deleteChannelResponse(channelSlug, questionCidHex);
+	}
+
+	async getCampaignConfig(
+		channelSlug: string,
+		campaignSlug: string
+	): Promise<CampaignPublicConfig | null> {
+		const app = await this.ensureConnected();
+		const key = new TextEncoder().encode(`${channelSlug}/${campaignSlug}/config.json`);
+		const raw = (await app.getPublicDoc('channels', key)) as Uint8Array | null;
+		if (!raw?.length) return null;
+		try {
+			const parsed = JSON.parse(new TextDecoder().decode(raw)) as unknown;
+			return parseCampaignPublicConfig(parsed);
+		} catch {
+			return null;
+		}
+	}
+
+	async getPrivateCampaignState(
+		channelSlug: string,
+		campaignSlug: string
+	): Promise<PrivateCampaignState | null> {
+		const app = this.requireApp();
+		const key = new TextEncoder().encode(`${channelSlug}/${campaignSlug}`);
+		const raw = (await app.getPrivateDoc('channel_responses', key)) as Uint8Array | null;
+		if (!raw?.length) return null;
+		try {
+			const parsed = JSON.parse(new TextDecoder().decode(raw)) as Partial<PrivateCampaignState>;
+			if (!parsed || typeof parsed !== 'object' || !parsed.answers) return null;
+			return {
+				schemaVersion: 1,
+				defaultVisibility: parsed.defaultVisibility === 'private' ? 'private' : 'public',
+				answers: parsed.answers,
+				updatedAtMs: typeof parsed.updatedAtMs === 'number' ? parsed.updatedAtMs : 0
+			};
+		} catch {
+			return null;
+		}
+	}
+
+	async putPrivateCampaignState(
+		channelSlug: string,
+		campaignSlug: string,
+		state: PrivateCampaignState
+	): Promise<void> {
+		const app = this.requireApp();
+		const key = new TextEncoder().encode(`${channelSlug}/${campaignSlug}`);
+		const bytes = new TextEncoder().encode(JSON.stringify(state));
+		await app.putPrivateDoc('channel_responses', key, bytes);
 	}
 }
 

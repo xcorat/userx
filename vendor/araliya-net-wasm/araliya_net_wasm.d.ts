@@ -301,6 +301,10 @@ export class AraliyaWasmApp {
    */
   unlockWithSecretKey(secret_key_b64: string): Promise<any>;
   /**
+   * Delete the unlocked user's own public response to a question inside a channel DB.
+   */
+  deleteChannelResponse(channel_slug: string, question_cid_hex: string): Promise<any>;
+  /**
    * Export recovery key & base64 secret key from the unlocked in-memory `UserSession`.
    */
   exportRecoveryPayload(): Promise<any>;
@@ -571,6 +575,7 @@ export interface InitOutput {
   readonly araliyawasmapp_connect: (a: number) => number;
   readonly araliyawasmapp_createChannelComment: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
   readonly araliyawasmapp_createGroup: (a: number, b: number, c: number) => number;
+  readonly araliyawasmapp_deleteChannelResponse: (a: number, b: number, c: number, d: number, e: number) => number;
   readonly araliyawasmapp_dismissVouchRequest: (a: number, b: number, c: number) => number;
   readonly araliyawasmapp_eventHeadSeq: (a: number, b: number) => number;
   readonly araliyawasmapp_exportRecoveryPayload: (a: number) => number;
@@ -701,21 +706,21 @@ export interface InitOutput {
   readonly intounderlyingsource_cancel: (a: number) => void;
   readonly intounderlyingsource_pull: (a: number, b: number) => number;
   readonly ring_core_0_17_14__bn_mul_mont: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
-  readonly __wasm_bindgen_func_elem_10230: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_10185: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_5133: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_4591: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_16817: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_16800: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9506: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9475: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9449: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9430: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_16876: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_16860: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8335: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8326: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_20010: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_16886: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_16870: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_16827: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_16810: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9459: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9440: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_5143: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_4601: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9516: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9485: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8345: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8336: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_10240: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_10195: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_20020: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

@@ -344,3 +344,64 @@ export interface ChannelQuestionResult {
 	totalResponses: number;
 	counts: Record<string, number>;
 }
+
+export type CampaignVisibility = 'public' | 'private';
+
+export interface CampaignScoringScale {
+	min: number;
+	max: number;
+	centristThreshold: number;
+}
+
+export interface CampaignAxisConfig {
+	id: string;
+	label: string;
+	negativeLabel: string;
+	positiveLabel: string;
+}
+
+export interface CampaignQuadrantConfig {
+	id: string;
+	xSign: '+' | '-' | '0';
+	ySign: '+' | '-' | '0';
+	title: string;
+	summary: string;
+}
+
+export interface CampaignQuestionWeightEntry {
+	questionId: string;
+	weights: Record<string, number>;
+}
+
+export interface CampaignScoringConfig {
+	scale: CampaignScoringScale;
+	answerValues: Record<string, number>;
+	answerLeafValues: Record<string, number>;
+	axes: CampaignAxisConfig[];
+	grid?: { xAxis: string; yAxis: string };
+	quadrants: CampaignQuadrantConfig[];
+	questionWeights: Record<string, CampaignQuestionWeightEntry>;
+}
+
+export interface CampaignPublicConfig {
+	schemaVersion: number;
+	channelSlug: string;
+	campaignSlug: string;
+	defaultVisibility: CampaignVisibility;
+	allowVisibilityToggle: boolean;
+	resultMarkdown: string | null;
+	scoring: CampaignScoringConfig | null;
+}
+
+export interface PrivateCampaignAnswerEntry {
+	selected: string[];
+	visibility: CampaignVisibility;
+	updatedAtMs: number;
+}
+
+export interface PrivateCampaignState {
+	schemaVersion: 1;
+	defaultVisibility: CampaignVisibility;
+	answers: Record<string, PrivateCampaignAnswerEntry>;
+	updatedAtMs: number;
+}
