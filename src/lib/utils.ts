@@ -49,4 +49,17 @@ export async function copyToClipboard(
 	}
 }
 
+export function buildInviteLink(
+	origin: string,
+	pubkey: string,
+	publicHandle?: string | null
+): string {
+	const base = `${origin}/?voucher=${encodeURIComponent(pubkey)}`;
+	const cleaned = (publicHandle ?? "").trim().replace(/^@+/, "");
+	if (!cleaned || /^u_[0-9a-f]{8,}$/i.test(cleaned)) {
+		return base;
+	}
+	return `${base}&by=${encodeURIComponent(cleaned)}`;
+}
+
 export type WithElementRef<T, U extends HTMLElement = HTMLElement> = T & { ref?: U | null };

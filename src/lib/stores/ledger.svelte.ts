@@ -19,6 +19,7 @@ export interface UserEventHandlers {
 	onVouchIssued?: () => void;
 	onVouchRequested?: () => void;
 	onVouchRequestDismissed?: () => void;
+	onOpenVouchChanged?: () => void;
 }
 
 type ProfileFieldMap = Record<ProfileFieldKey, ProfileField>;
@@ -783,6 +784,12 @@ class LedgerStore {
 				this.userEventHandlers.onVouchRequested?.();
 			} else if ('VouchRequestDismissed' in kind) {
 				this.userEventHandlers.onVouchRequestDismissed?.();
+			} else if (
+				'OpenVouchRequested' in kind ||
+				'OpenVouchWithdrawn' in kind ||
+				'UserAdmitted' in kind
+			) {
+				this.userEventHandlers.onOpenVouchChanged?.();
 			}
 		}
 

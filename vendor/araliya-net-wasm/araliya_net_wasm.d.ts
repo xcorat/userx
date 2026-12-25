@@ -12,76 +12,253 @@ export class AraliyaWasmApp {
   private constructor();
   free(): void;
   [Symbol.dispose](): void;
+  /**
+   * List registered users with cursor pagination. Returns `{ items, nextCursor }`.
+   */
   listUsers(limit: number, cursor?: string | null): Promise<any>;
   /**
    * Return current Iroh connection-pool metrics (`{ hits, misses, activeConnections }`).
    */
   poolStats(): Promise<any>;
+  /**
+   * Poll relay events after `since_seq` matching `topics` (`EventTopic[]` or JSON string: `"Root"`, `{ User: ... }`, `{ Item: ... }`, `{ Namespace: [...] }`, `{ Domain: { domain, channel } }`). Returns `{ events, nextSeq }`.
+   */
   pollEvents(since_seq: number, topics: any, limit: number): Promise<any>;
+  /**
+   * Create an encrypted group namespace and append its genesis `control_log` entry. Returns `{ groupPubkey, namespaceId, scopeKey }`.
+   */
   createGroup(namespace_id: string): Promise<any>;
+  /**
+   * List `VouchCert` records issued for `subject_pubkey`. Returns an array of vouch info objects.
+   */
   listVouches(subject_pubkey: string): Promise<any>;
+  /**
+   * Sign and submit a `VouchCert` for `subject_pubkey` to the relay. Returns the submitted `VouchCert`.
+   */
   submitVouch(subject_pubkey: string, role: string, expires_at_ms?: number | null): Promise<any>;
+  /**
+   * Read and decrypt a document from a `Group` scope. Returns `Uint8Array` or `null`.
+   */
   getGroupDoc(group_pubkey: string, namespace_id: string, doc_namespace: string, key: Uint8Array): Promise<any>;
+  /**
+   * Encrypt and write a document value inside a `Group` scope (`group_pubkey`, `namespace_id`, `doc_namespace`, `key`).
+   */
   putGroupDoc(group_pubkey: string, namespace_id: string, doc_namespace: string, key: Uint8Array, value: Uint8Array): Promise<any>;
+  /**
+   * Register the unlocked identity on an open-admission relay (or when already admitted). Returns the `UserRegistration` object.
+   */
   registerUser(username: string, display_name: string): Promise<any>;
   /**
    * Incrementally sync `user_keychain` and return entry counts (`KeychainSummaryJs`).
    */
   syncKeychain(): Promise<any>;
+  /**
+   * Verify and sync `root_log` entries after `since_seq` chained from `expected_prev_hash_hex` (empty for genesis). Returns `{ entries, finalHashHex, nextSeq }`.
+   */
   syncRootLog(root_pubkey: string, since_seq: number, expected_prev_hash_hex: string, limit: number): Promise<any>;
+  /**
+   * Return the current head event sequence number matching `topics` (`EventTopic[]` or JSON string).
+   */
   eventHeadSeq(topics: any): Promise<any>;
+  /**
+   * Download and decrypt a binary blob from a `Group` scope by `cid_hex`. Returns `Uint8Array` or `null`.
+   */
   getGroupBlob(group_pubkey: string, namespace_id: string, cid_hex: string): Promise<any>;
+  /**
+   * Read a plaintext document entry from the unlocked user's `UserPublic` scope. Returns `Uint8Array` or `null`.
+   */
   getPublicDoc(namespace: string, key: Uint8Array): Promise<any>;
+  /**
+   * List group memberships visible to the unlocked user.
+   */
   listMyGroups(): Promise<any>;
+  /**
+   * Encrypt and upload a binary blob inside a `Group` scope. Returns the content CID hex string.
+   */
   putGroupBlob(group_pubkey: string, namespace_id: string, bytes: Uint8Array): Promise<any>;
+  /**
+   * Append an encrypted, signed LWW-Map CRDT `Set` delta in a `Group` scope. Returns the new delta seq.
+   */
   putGroupCrdt(group_pubkey: string, namespace_id: string, crdt_namespace: string, key: string, value_bytes: Uint8Array): Promise<any>;
+  /**
+   * Write a plaintext document entry in the unlocked user's `UserPublic` scope.
+   */
   putPublicDoc(namespace: string, key: Uint8Array, value: Uint8Array): Promise<any>;
+  /**
+   * Update the unlocked user's public `username` and `display_name`. Returns the updated `UserRegistration` object.
+   */
   updateProfile(username: string, display_name: string): Promise<any>;
+  /**
+   * Read and decrypt a document entry from the unlocked user's `UserPrivate` scope. Returns `Uint8Array` or `null`.
+   */
   getPrivateDoc(namespace: string, key: Uint8Array): Promise<any>;
+  /**
+   * Fetch a plaintext blob from `UserPublic` / public scope by `cid_hex`. Returns `Uint8Array` or `null`.
+   */
   getPublicBlob(cid_hex: string): Promise<any>;
+  /**
+   * Encrypt and write a document entry in the unlocked user's `UserPrivate` scope.
+   */
   putPrivateDoc(namespace: string, key: Uint8Array, value: Uint8Array): Promise<any>;
+  /**
+   * Upload an immutable plaintext blob pinned to the unlocked user's `UserPublic` scope. Returns the CID hex string.
+   */
   putPublicBlob(bytes: Uint8Array): Promise<any>;
+  /**
+   * Fetch (and for private/group scopes, decrypt and tally locally) results for question `cid_hex`.
+   */
   qnaGetResults(cid_hex: string): Promise<any>;
+  /**
+   * Sync and decrypt up to 200 CRDT deltas after `since_seq` in a `Group` scope. Returns `{ snapshot, nextSeq }`.
+   */
   syncGroupCrdt(group_pubkey: string, namespace_id: string, crdt_namespace: string, since_seq: number): Promise<any>;
+  /**
+   * Fetch and decrypt a blob from the unlocked user's `UserPrivate` scope by `cid_hex`. Returns `Uint8Array` or `null`.
+   */
   getPrivateBlob(cid_hex: string): Promise<any>;
+  /**
+   * Sign a `VouchCert` locally and wrap it in a portable `VouchCard` token. Returns `{ cert, vouchCardToken }`.
+   */
   issueVouchCard(subject_pubkey: string, role: string, root_pubkey?: string | null, relay_endpoint_id?: string | null, relay_peer_address?: string | null, expires_at_ms?: number | null): Promise<any>;
+  /**
+   * Sign a `VouchCert` locally for `subject_pubkey` without submitting it to the relay. `role` is a `VouchRole` string; `expires_at_ms` is optional Unix ms.
+   */
   issueVouchCert(subject_pubkey: string, role: string, expires_at_ms?: number | null): Promise<any>;
+  /**
+   * Encrypt and upload a blob pinned to the unlocked user's `UserPrivate` scope. Returns the CID hex string.
+   */
   putPrivateBlob(bytes: Uint8Array): Promise<any>;
+  /**
+   * Fetch and (if private/group) decrypt a single Q&A question by `cid_hex`. Returns `QuestionDto` or `null`.
+   */
   qnaGetQuestion(cid_hex: string): Promise<any>;
+  /**
+   * Submit or replace the unlocked user's response for `cid_hex`. `selected_leaf_hexes` is an array (or JSON string) of `qa-cid/v1` leaf hex strings.
+   */
   qnaPutResponse(cid_hex: string, selected_leaf_hexes: any): Promise<any>;
+  /**
+   * Encrypt `plaintext_json` with the unlocked user's private DEK (`araliya-local-draft/v1` AAD) for local storage. Returns a base64url string.
+   */
   sealLocalDraft(plaintext_json: string): Promise<any>;
+  /**
+   * Return all hidden-item rows from the unlocked user's private store.
+   */
   listHiddenItems(): Promise<any>;
+  /**
+   * List comments on question `cid_hex` with optional pagination. Returns `{ items, nextCursor }`.
+   */
   qnaListComments(cid_hex: string, limit?: number | null, cursor?: string | null): Promise<any>;
+  /**
+   * Store a public or private profile field (`field_key`, JSON string value) for the unlocked user. Returns the saved profile field row.
+   */
   setProfileField(field_key: string, value_json: string, is_public: boolean): Promise<any>;
+  /**
+   * Sign, submit to the relay, and wrap a `VouchCert` in a portable `VouchCard` token. Returns `{ cert, vouchCardToken }`.
+   */
   submitVouchCard(subject_pubkey: string, role: string, root_pubkey?: string | null, relay_endpoint_id?: string | null, relay_peer_address?: string | null, expires_at_ms?: number | null): Promise<any>;
   /**
    * Unlock an [`EncryptedKeyVault`] JSON string with `password` and install into memory.
    */
   unlockWithVault(vault_json: string, password: string): Promise<any>;
+  /**
+   * Look up a registered user by `pubkey`. Returns the `UserRegistration` object or `null`.
+   */
   getUserByPubkey(pubkey: string): Promise<any>;
+  /**
+   * Grant `member_pubkey` (with X25519 key `member_x25519_pubkey`) a `NamespaceRole` (`"admin"`, `"writer"`, or `"reader"`) and wrap the active group DEK. Returns the new `control_log` seq.
+   */
   grantGroupMember(group_pubkey: string, namespace_id: string, member_pubkey: string, member_x25519_pubkey: string, role: string): Promise<any>;
+  /**
+   * Create a comment on question `cid_hex` (encrypted client-side for private/group questions). Returns the created comment DTO.
+   */
   qnaCreateComment(cid_hex: string, body: string): Promise<any>;
+  /**
+   * Delete a comment authored by the unlocked user by UUID string `comment_id`.
+   */
   qnaDeleteComment(comment_id: string): Promise<any>;
+  /**
+   * List Q&A questions matching `filter` (`{ scope?, parentCid?, campaignId?, authorPubkey?, prevCid?, limit?, cursor? }`, or `null`). Returns `{ items, nextCursor }`.
+   */
   qnaListQuestions(filter: any): Promise<any>;
+  /**
+   * Start a background cursor event poller (defaults to `3000` ms interval; auto-pauses while `document.hidden` is `true`). `topics` uses the `EventTopic[]` format; returns a `WasmEventPoller` handle.
+   */
   startEventPoller(topics: any, interval_ms: number | null | undefined, on_batch: Function, on_error?: Function | null): Promise<any>;
+  /**
+   * Incrementally sync up to 200 encrypted rows into the in-memory cache for `table_name` in `UserPrivate`. Returns `{ applied, latestSeq }`.
+   */
   syncPrivateTable(table_name: string): Promise<any>;
+  /**
+   * Decrypt a base64url string produced by `sealLocalDraft` back into its UTF-8 JSON string.
+   */
   unsealLocalDraft(sealed_b64: string): Promise<any>;
+  /**
+   * Check whether a valid `InitialApproval` vouch exists on the relay for the unlocked user. Returns the vouch info object or `null`.
+   */
   checkInitialVouch(): Promise<any>;
+  /**
+   * Fetch the published `PublicManifest` for `user_pubkey` (or `null`).
+   */
   getPublicManifest(user_pubkey: string): Promise<any>;
+  /**
+   * Create a Q&A question. `input` is `{ text, answers, multiple?, scope?, parentCid?, position?, campaignId?, prevCid?, saltHex?, hashVersion? }` (`scope`: `"pub"`, `"prv"`, or `{ group: { groupPubkey, namespaceId } }`). Returns `{ item, created }`.
+   */
   qnaCreateQuestion(input: any): Promise<any>;
+  /**
+   * Fetch the unlocked user's response for `cid_hex` (or `null`).
+   */
   qnaGetMyResponse(cid_hex: string): Promise<any>;
+  /**
+   * Redact a Q&A question authored by the unlocked user. Returns the updated `QuestionDto`.
+   */
   qnaRedactQuestion(cid_hex: string): Promise<any>;
+  /**
+   * Revoke `revoked_pubkey` and rotate to a fresh group epoch DEK. `remaining_members_json` is a JSON array of `[pubkey, x25519Pubkey]` pairs. Returns the new `control_log` seq.
+   */
   revokeGroupMember(group_pubkey: string, namespace_id: string, revoked_pubkey: string, remaining_members_json: string): Promise<any>;
+  /**
+   * Save a private user preference (`pref_key`, JSON string value). Returns the saved preference row.
+   */
   setUserPreference(pref_key: string, value_json: string): Promise<any>;
+  /**
+   * Fetch the latest `EndpointBinding` for `user_pubkey` (or `null`).
+   */
   getEndpointBinding(user_pubkey: string): Promise<any>;
+  /**
+   * Return the unlocked user's private onboarding state row (or `null`).
+   */
   getOnboardingState(): Promise<any>;
+  /**
+   * Look up a registered user by `username`. Returns the `UserRegistration` object or `null`.
+   */
   getUserByUsername(username: string): Promise<any>;
+  /**
+   * Return all decrypted private preference rows for the unlocked user.
+   */
   getUserPreferences(): Promise<any>;
+  /**
+   * Publish a signed `EndpointBinding` mapping the unlocked user to a JSON array of endpoint address strings at monotonic `seq`.
+   */
   putEndpointBinding(endpoints_json: string, seq: number): Promise<any>;
+  /**
+   * Submit a peer vouch request to `voucher_pubkey` (no-paste-back admission flow). Returns the `VouchRequest` object.
+   */
   submitVouchRequest(voucher_pubkey: string, requested_handle: string | null | undefined, expires_at_ms: number): Promise<any>;
+  /**
+   * Dismiss a pending incoming vouch request from `subject_pubkey`. Returns the updated `VouchRequest` object.
+   */
   dismissVouchRequest(subject_pubkey: string): Promise<any>;
+  /**
+   * Return cached decrypted rows for `table_name` in `UserPrivate` as `{ rowIdHex, payloadUtf8, payloadBase64 }[]`.
+   */
   getPrivateTableRows(table_name: string): Promise<any>;
+  /**
+   * List vouch requests submitted by the unlocked user. Returns an array of `VouchRequest` objects.
+   */
   listMyVouchRequests(): Promise<any>;
+  /**
+   * Delete the unlocked user's response for `cid_hex`.
+   */
   qnaDeleteMyResponse(cid_hex: string): Promise<any>;
   /**
    * Unlock a user identity from a base64 Ed25519 secret key over the existing transport.
@@ -91,19 +268,61 @@ export class AraliyaWasmApp {
    * Export recovery key & base64 secret key from the unlocked in-memory `UserSession`.
    */
   exportRecoveryPayload(): Promise<any>;
+  /**
+   * Publish a signed `PublicManifest` with `PublicProfileSummary` JSON and a `{ [name]: value }` namespaces map JSON. Returns the manifest.
+   */
   publishPublicManifest(profile_json: string, namespaces_json: string): Promise<any>;
+  /**
+   * Record completion state for an onboarding step in the user's private store. Returns the updated onboarding state row.
+   */
   completeOnboardingStep(step_cursor: string, completed_item_cid_hex: string | null | undefined, completed: boolean): Promise<any>;
+  /**
+   * List active unaddressed open vouch requests across the relay.
+   */
+  listOpenVouchRequests(limit?: number | null): Promise<any>;
+  /**
+   * Register the unlocked identity using an `araliya-vouch-card:v1:...` token, `VouchCard` JSON, or `VouchCert` JSON. Returns the `UserRegistration` object.
+   */
   registerWithVouchCard(username: string, display_name: string, vouch_token_or_json: string): Promise<any>;
+  /**
+   * Return the public profile fields published by `user_pubkey`.
+   */
   getPublicProfileFields(user_pubkey: string): Promise<any>;
+  /**
+   * Store an answer to a public question as public (`is_public = true`) or private (`UserPrivate` `qna_private_responses`). Returns the saved row.
+   */
   qnaSetAnswerVisibility(cid_hex: string, selected_leaf_hexes: any, is_public: boolean): Promise<any>;
+  /**
+   * Submit or update an unaddressed open vouch request in the network-wide pool.
+   */
+  submitOpenVouchRequest(requested_handle: string | null | undefined, expires_at_ms: number): Promise<any>;
+  /**
+   * Return all decrypted private profile field rows for the unlocked user.
+   */
   getPrivateProfileFields(): Promise<any>;
+  /**
+   * Fetch the unlocked user's private answer row on a public question (or `null`).
+   */
   qnaGetMyPrivateResponse(cid_hex: string): Promise<any>;
+  /**
+   * Withdraw the unlocked user's pending unaddressed open vouch request.
+   */
+  withdrawOpenVouchRequest(): Promise<any>;
+  /**
+   * List pending incoming vouch requests targeting the unlocked user. Returns an array of `VouchRequest` objects.
+   */
   listIncomingVouchRequests(): Promise<any>;
   /**
    * Unlock a user identity from raw 32-byte Ed25519 secret bytes (for session quick-unlock).
    */
   unlockWithSecretKeyBytes(secret_key_bytes: Uint8Array): Promise<any>;
+  /**
+   * List all decrypted private answer rows stored by the unlocked user.
+   */
   qnaListMyPrivateResponses(): Promise<any>;
+  /**
+   * Register the unlocked identity using a valid `InitialApproval` vouch already submitted on the relay. Returns `{ user, vouch }`.
+   */
   registerWithSubmittedVouch(username: string, display_name: string): Promise<any>;
   /**
    * Drop active `UserSession`, wipe decrypted caches & group sessions, and stay connected anonymously.
@@ -115,12 +334,16 @@ export class AraliyaWasmApp {
   logout(): Promise<any>;
   /**
    * Connect once to the relay Iroh endpoint (anonymous read-only until `unlock*` is called).
+   * `config` accepts a `relayPeer` string or `{ relayPeer, localOnly?, relayUrls?, onlineTimeoutMs?, maxFrameBytes? }` (also accepts `relayEndpointId` and snake_case aliases).
    */
   static connect(config: any): Promise<any>;
   /**
    * Return `{ userPubkey, x25519Pubkey, transportPeerId } | null`.
    */
   identity(): any;
+  /**
+   * Add an item CID to the unlocked user's private hidden-items list. Returns the saved row.
+   */
   hideItem(item_cid_hex: string, reason?: string | null): Promise<any>;
 }
 
@@ -156,9 +379,21 @@ export class WasmEventPoller {
   private constructor();
   free(): void;
   [Symbol.dispose](): void;
+  /**
+   * Return `true` while the background polling loop is active.
+   */
   isRunning(): boolean;
+  /**
+   * Replace the polled topic filter. `topics` is a JSON array string or array of `EventTopic` values (`"Root"`, `{ User: ... }`, `{ Item: ... }`, `{ Namespace: [...] }`, `{ Domain: { domain, channel } }`).
+   */
   updateTopics(topics: any): void;
+  /**
+   * Stop background event polling. Also invoked automatically on drop.
+   */
   stop(): void;
+  /**
+   * Return the latest processed event sequence cursor.
+   */
   cursor(): number;
 }
 
@@ -322,6 +557,7 @@ export interface InitOutput {
   readonly araliyawasmapp_listIncomingVouchRequests: (a: number) => number;
   readonly araliyawasmapp_listMyGroups: (a: number) => number;
   readonly araliyawasmapp_listMyVouchRequests: (a: number) => number;
+  readonly araliyawasmapp_listOpenVouchRequests: (a: number, b: number) => number;
   readonly araliyawasmapp_listUsers: (a: number, b: number, c: number, d: number) => number;
   readonly araliyawasmapp_listVouches: (a: number, b: number, c: number) => number;
   readonly araliyawasmapp_lock: (a: number) => number;
@@ -358,6 +594,7 @@ export interface InitOutput {
   readonly araliyawasmapp_setProfileField: (a: number, b: number, c: number, d: number, e: number, f: number) => number;
   readonly araliyawasmapp_setUserPreference: (a: number, b: number, c: number, d: number, e: number) => number;
   readonly araliyawasmapp_startEventPoller: (a: number, b: number, c: number, d: number, e: number) => number;
+  readonly araliyawasmapp_submitOpenVouchRequest: (a: number, b: number, c: number, d: number) => number;
   readonly araliyawasmapp_submitVouch: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
   readonly araliyawasmapp_submitVouchCard: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => number;
   readonly araliyawasmapp_submitVouchRequest: (a: number, b: number, c: number, d: number, e: number, f: number) => number;
@@ -370,6 +607,7 @@ export interface InitOutput {
   readonly araliyawasmapp_unlockWithVault: (a: number, b: number, c: number, d: number, e: number) => number;
   readonly araliyawasmapp_unsealLocalDraft: (a: number, b: number, c: number) => number;
   readonly araliyawasmapp_updateProfile: (a: number, b: number, c: number, d: number, e: number) => number;
+  readonly araliyawasmapp_withdrawOpenVouchRequest: (a: number) => number;
   readonly createKeyVault: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly createMasterVaultWithOpaque: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number) => void;
   readonly createMasterVaultWithPrf: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number) => void;
@@ -413,21 +651,21 @@ export interface InitOutput {
   readonly intounderlyingsource_cancel: (a: number) => void;
   readonly intounderlyingsource_pull: (a: number, b: number) => number;
   readonly ring_core_0_17_14__bn_mul_mont: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
-  readonly __wasm_bindgen_func_elem_4846: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_4304: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9161: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9142: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_16529: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_16512: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_16588: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_16572: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9218: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9187: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9942: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_9897: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8048: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8039: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_19712: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_8102: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8093: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9997: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_9952: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9216: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9197: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_16643: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_16627: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9273: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9242: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_4900: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_4358: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_16584: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_16567: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_19774: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

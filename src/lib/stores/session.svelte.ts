@@ -39,6 +39,7 @@ import type {
 	IssuedVouchCard,
 	KeyCustodyMode,
 	OnboardingStep,
+	OpenVouchRequestItem,
 	PendingVouchRequest,
 	RelayStatusInfo,
 	UserIdentity,
@@ -125,8 +126,11 @@ class SessionStore {
 	detectedRelayVouch = $state<VouchCertInfo | null>(null);
 	admissionStatus = $state<AdmissionStatus>('unknown');
 	incomingVouchRequests = $state<VouchRequestItem[]>([]);
+	openVouchRequests = $state<OpenVouchRequestItem[]>([]);
 	isCheckingVouch = $state(false);
 	isLoadingIncomingVouches = $state(false);
+	isLoadingOpenVouches = $state(false);
+	openVouchesError = $state<string | null>(null);
 	vouchedByHandle = $state<string | null>(null);
 	demoTokenBalance = $state(0);
 
@@ -168,6 +172,11 @@ class SessionStore {
 				},
 				onVouchRequestDismissed: () => {
 					void this.checkAndAutoCompleteVouch();
+				},
+				onOpenVouchChanged: () => {
+					if (this.isLoggedIn) {
+						void this.refreshOpenVouchRequests();
+					}
 				}
 			});
 			this.restoreUiState();
@@ -261,7 +270,8 @@ class SessionStore {
 						createdAtMs: req.createdAtMs,
 						expiresAtMs: req.expiresAtMs,
 						reason:
-							req.reason === 'expired' || req.reason === 'declined' ? req.reason : null
+							req.reason === 'expired' || req.reason === 'declined' ? req.reason : null,
+						isOpenPool: Boolean(req.isOpenPool)
 					};
 				}
 			}
@@ -615,6 +625,21 @@ class SessionStore {
 							reason: null
 						};
 					}
+				} else {
+					const openReqs = await araliyaService.listOpenVouchRequests(100).catch(() => []);
+					const myHex = pubkeyToHex(identity.userPubkey);
+					const myOpen = openReqs.find((r) => pubkeyToHex(r.subjectPubkey) === myHex);
+					if (myOpen) {
+						this.pendingVouchRequest = {
+							subjectPubkey: identity.userPubkey,
+							voucherPubkey: null,
+							voucherHandle: null,
+							createdAtMs: myOpen.createdAtMs,
+							expiresAtMs: myOpen.expiresAtMs,
+							reason: null,
+							isOpenPool: true
+						};
+					}
 				}
 
 				if (this.pendingVouchRequest) {
@@ -653,6 +678,7 @@ class SessionStore {
 		} else if (this.isAdmitted) {
 			void this.refreshIncomingVouchRequests();
 		}
+		void this.refreshOpenVouchRequests();
 	}
 
 	async refreshRelayStatus(): Promise<RelayStatusInfo> {
@@ -1008,6 +1034,8 @@ class SessionStore {
 		const cleanedVoucher = voucherPubkey?.trim() || null;
 		let resolvedHandle = voucherHandle?.trim().replace(/^@+/, '') || null;
 
+		let isOpenPool = false;
+
 		if (cleanedVoucher && this.relayStatus?.connected && araliyaService.hasUnlockedWasmSession()) {
 			const rec = await araliyaService.submitVouchRequest(
 				cleanedVoucher,
@@ -1019,6 +1047,22 @@ class SessionStore {
 			if (!resolvedHandle) {
 				resolvedHandle = await this.resolveVoucherHandle(cleanedVoucher);
 			}
+		} else if (
+			!cleanedVoucher &&
+			this.relayStatus?.connected &&
+			araliyaService.hasUnlockedWasmSession()
+		) {
+			try {
+				const rec = await araliyaService.submitOpenVouchRequest(
+					requestedHandle?.trim() || null,
+					expiresAtMs
+				);
+				createdAtMs = rec.createdAtMs;
+				expiresAtMs = rec.expiresAtMs;
+				isOpenPool = true;
+			} catch {
+				// Graceful fallback to local-only pending window on older relays.
+			}
 		}
 
 		const req: PendingVouchRequest = {
@@ -1027,12 +1071,16 @@ class SessionStore {
 			voucherHandle: resolvedHandle,
 			createdAtMs,
 			expiresAtMs,
-			reason: null
+			reason: null,
+			isOpenPool
 		};
 		this.pendingVouchRequest = req;
 		this.admissionStatus = 'pending-vouch';
 		this.persistUiState();
 		this.startExpiryMonitor();
+		if (isOpenPool) {
+			void this.refreshOpenVouchRequests();
+		}
 		if (this.relayStatus?.connected && !ledgerStore.isLiveSyncActive) {
 			await ledgerStore.startLiveSync(this.relayStatus.rootPubkey ?? '', subjectPubkey);
 		}
@@ -1040,12 +1088,18 @@ class SessionStore {
 	}
 
 	async syncRequestedHandleToVoucher(handle: string | null): Promise<void> {
-		const voucherPk = this.pendingVouchRequest?.voucherPubkey;
-		if (!this.isPendingVouch || !voucherPk || !this.relayStatus?.connected) return;
+		if (!this.isPendingVouch || !this.relayStatus?.connected) return;
 		const expiresAtMs = Math.max(Date.now() + 60_000, this.pendingVouchRequest?.expiresAtMs ?? 0);
-		await araliyaService
-			.submitVouchRequest(voucherPk, handle?.trim() || null, expiresAtMs)
-			.catch(() => {});
+		const voucherPk = this.pendingVouchRequest?.voucherPubkey;
+		if (voucherPk) {
+			await araliyaService
+				.submitVouchRequest(voucherPk, handle?.trim() || null, expiresAtMs)
+				.catch(() => {});
+		} else if (this.pendingVouchRequest?.isOpenPool) {
+			await araliyaService
+				.submitOpenVouchRequest(handle?.trim() || null, expiresAtMs)
+				.catch(() => {});
+		}
 	}
 
 	markAdmittedAfterRegistration(voucherHandle?: string | null): void {
@@ -1263,6 +1317,69 @@ class SessionStore {
 		);
 	}
 
+	async refreshOpenVouchRequests(): Promise<OpenVouchRequestItem[]> {
+		if (!this.relayStatus?.connected || !araliyaService.hasUnlockedWasmSession()) {
+			return this.openVouchRequests;
+		}
+		this.isLoadingOpenVouches = true;
+		try {
+			const reqs = await araliyaService.listOpenVouchRequests(50);
+			this.openVouchRequests = reqs;
+			this.openVouchesError = null;
+			return reqs;
+		} catch (err) {
+			this.openVouchesError =
+				err instanceof Error
+					? err.message
+					: 'Open vouch requests are not available on this relay.';
+			return this.openVouchRequests;
+		} finally {
+			this.isLoadingOpenVouches = false;
+		}
+	}
+
+	async approveOpenVouch(
+		subjectPubkey: string,
+		ttlHours: number | null = 72
+	): Promise<IssuedVouchCard> {
+		await this.ensureUnlockedOnRelay();
+		const expiresAtMs = ttlHours && ttlHours > 0 ? Date.now() + ttlHours * 3_600_000 : null;
+		const card = await araliyaService.submitVouchCard(
+			subjectPubkey,
+			'initial_approval',
+			this.relayStatus?.rootPubkey ?? null,
+			this.relayStatus?.endpointId ?? null,
+			this.relayStatus?.dialPeerAddress ?? null,
+			expiresAtMs
+		);
+		const targetHex = pubkeyToHex(subjectPubkey);
+		this.openVouchRequests = this.openVouchRequests.filter(
+			(r) => pubkeyToHex(r.subjectPubkey) !== targetHex
+		);
+		this.incomingVouchRequests = this.incomingVouchRequests.filter(
+			(r) => pubkeyToHex(r.subjectPubkey) !== targetHex
+		);
+		return card;
+	}
+
+	async withdrawMyOpenVouchRequest(): Promise<void> {
+		await this.ensureUnlockedOnRelay();
+		await araliyaService.withdrawOpenVouchRequest();
+		const myHex = pubkeyToHex(this.identity?.userPubkey ?? '');
+		if (myHex) {
+			this.openVouchRequests = this.openVouchRequests.filter(
+				(r) => pubkeyToHex(r.subjectPubkey) !== myHex
+			);
+		}
+		if (this.pendingVouchRequest?.isOpenPool) {
+			this.pendingVouchRequest = {
+				...this.pendingVouchRequest,
+				isOpenPool: false
+			};
+			this.persistUiState();
+		}
+	}
+
 	awardDemoTokens(amount: number): void {
 		if (!Number.isFinite(amount) || amount <= 0) return;
 		this.demoTokenBalance += amount;
@@ -1331,6 +1448,8 @@ class SessionStore {
 		this.admissionStatus = 'unknown';
 		this.detectedRelayVouch = null;
 		this.incomingVouchRequests = [];
+		this.openVouchRequests = [];
+		this.openVouchesError = null;
 		this.pendingDraftKeypair = null;
 		this.wantsUnlockScreen = true;
 		this.onboardingStep = 'unlock';

@@ -13,6 +13,7 @@
 	let targetLabel = $derived.by(() => {
 		if (req?.voucherHandle) return `Waiting for @${req.voucherHandle}'s vouch`;
 		if (req?.voucherPubkey) return 'Waiting for inviter vouch';
+		if (req?.isOpenPool) return 'In Open Vouch Pool';
 		return 'Pending human vouch';
 	});
 

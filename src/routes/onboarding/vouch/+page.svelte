@@ -62,6 +62,16 @@
 				activeRequest.reason !== 'declined'
 		)
 	);
+	let hasActiveOpenRequest = $derived(
+		Boolean(
+			activeRequest &&
+				!activeRequest.voucherPubkey &&
+				activeRequest.isOpenPool &&
+				activeRequest.expiresAtMs > nowMs &&
+				activeRequest.reason !== 'declined'
+		)
+	);
+	let hasActivePendingCard = $derived(hasActiveTargetedRequest || hasActiveOpenRequest);
 
 	let displayVoucherHandle = $derived(
 		resolvedVoucherHandle ??
@@ -78,7 +88,9 @@
 		if (relay?.connected && araliyaService.hasUnlockedWasmSession()) {
 			try {
 				const user = await araliyaService.getUserByPubkey(voucherPk);
-				if (user?.username) return user.username;
+				if (user?.username && !isPseudonymousHandle(user.username, voucherPk)) {
+					return user.username;
+				}
 			} catch {
 				// Keep fallback
 			}
@@ -366,21 +378,36 @@
 		isSaving = true;
 		try {
 			await sessionStore.ensureUnlockedOnRelay().catch(() => {});
-			if (activeRequest && activeRequest.voucherPubkey) {
+			if (activeRequest && (activeRequest.voucherPubkey || activeRequest.isOpenPool)) {
 				await sessionStore.syncRequestedHandleToVoucher(keepPublic ? cleaned : null);
+				await ledgerStore.stageUsernameDraft(cleaned, keepPublic);
+				toast.success(
+					keepPublic
+						? `@${cleaned} staged locally — will register once vouched`
+						: 'Private handle staged locally — waiting for vouch'
+				);
 			} else if (!sessionStore.isPendingVouch) {
-				await sessionStore.startPendingVouchWindow(
+				const createdReq = await sessionStore.startPendingVouchWindow(
 					null,
 					null,
 					keepPublic ? cleaned : null
 				);
+				await ledgerStore.stageUsernameDraft(cleaned, keepPublic);
+				toast.success(
+					createdReq.isOpenPool
+						? 'Posted to Open Requests — any admitted member can vouch for you'
+						: keepPublic
+							? `@${cleaned} staged locally — will register once vouched`
+							: 'Private handle staged locally — waiting for vouch'
+				);
+			} else {
+				await ledgerStore.stageUsernameDraft(cleaned, keepPublic);
+				toast.success(
+					keepPublic
+						? `@${cleaned} staged locally — will register once vouched`
+						: 'Private handle staged locally — waiting for vouch'
+				);
 			}
-			await ledgerStore.stageUsernameDraft(cleaned, keepPublic);
-			toast.success(
-				keepPublic
-					? `@${cleaned} staged locally — will register once vouched`
-					: 'Private handle staged locally — waiting for vouch'
-			);
 			await sessionStore.advanceOnboardingStep('details');
 		} catch (err) {
 			toast.error(err instanceof Error ? err.message : 'Could not continue onboarding');
@@ -545,9 +572,10 @@
 						mismatchWarning = null;
 					}}
 				/>
-			{:else if hasActiveTargetedRequest && activeRequest && activeRequest.voucherPubkey && !isChangingVoucher}
+			{:else if hasActivePendingCard && activeRequest && !isChangingVoucher}
 				<VouchPendingCard
 					targetVoucherPk={activeRequest.voucherPubkey}
+					isOpenPool={Boolean(activeRequest.isOpenPool)}
 					{activeRequest}
 					voucherHandle={resolvedVoucherHandle ?? activeRequest.voucherHandle ?? null}
 					requestedHandle={keepPublic ? cleanedHandle || null : null}
@@ -575,7 +603,7 @@
 					{recipientError}
 					isSendingRequest={isSubmittingRequest}
 					{isCheckingRelay}
-					canCancelChange={isChangingVoucher && hasActiveTargetedRequest}
+					canCancelChange={isChangingVoucher && hasActivePendingCard}
 					onSelectMember={handleSelectMember}
 					onSendRequest={() => handleSendVouchRequest(false)}
 					onCancelChange={() => {
@@ -621,7 +649,7 @@
 			>
 				Requesting Genesis Vouch…
 			</Button>
-		{:else if hasActiveTargetedRequest && !isChangingVoucher}
+		{:else if hasActivePendingCard && !isChangingVoucher}
 			<Button
 				type="button"
 				onclick={handleContinueWhileWaiting}

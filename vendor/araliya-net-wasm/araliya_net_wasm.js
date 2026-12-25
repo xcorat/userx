@@ -261,36 +261,36 @@ if (!('encodeInto' in cachedTextEncoder)) {
 
 let WASM_VECTOR_LEN = 0;
 
-function __wasm_bindgen_func_elem_4846(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_4846(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_8102(arg0, arg1) {
+    wasm.__wasm_bindgen_func_elem_8102(arg0, arg1);
 }
 
-function __wasm_bindgen_func_elem_9161(arg0, arg1) {
-    wasm.__wasm_bindgen_func_elem_9161(arg0, arg1);
+function __wasm_bindgen_func_elem_9997(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_9997(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_16529(arg0, arg1) {
-    wasm.__wasm_bindgen_func_elem_16529(arg0, arg1);
+function __wasm_bindgen_func_elem_9216(arg0, arg1) {
+    wasm.__wasm_bindgen_func_elem_9216(arg0, arg1);
 }
 
-function __wasm_bindgen_func_elem_16588(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_16588(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_16643(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_16643(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_9218(arg0, arg1) {
-    wasm.__wasm_bindgen_func_elem_9218(arg0, arg1);
+function __wasm_bindgen_func_elem_9273(arg0, arg1) {
+    wasm.__wasm_bindgen_func_elem_9273(arg0, arg1);
 }
 
-function __wasm_bindgen_func_elem_9942(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_9942(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_4900(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_4900(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_8048(arg0, arg1) {
-    wasm.__wasm_bindgen_func_elem_8048(arg0, arg1);
+function __wasm_bindgen_func_elem_16584(arg0, arg1) {
+    wasm.__wasm_bindgen_func_elem_16584(arg0, arg1);
 }
 
-function __wasm_bindgen_func_elem_19712(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_19712(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_19774(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_19774(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_BinaryType = ["blob", "arraybuffer"];
@@ -345,6 +345,7 @@ export class AraliyaWasmApp {
         wasm.__wbg_araliyawasmapp_free(ptr, 0);
     }
     /**
+     * List registered users with cursor pagination. Returns `{ items, nextCursor }`.
      * @param {number} limit
      * @param {string | null} [cursor]
      * @returns {Promise<any>}
@@ -364,6 +365,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Poll relay events after `since_seq` matching `topics` (`EventTopic[]` or JSON string: `"Root"`, `{ User: ... }`, `{ Item: ... }`, `{ Namespace: [...] }`, `{ Domain: { domain, channel } }`). Returns `{ events, nextSeq }`.
      * @param {number} since_seq
      * @param {any} topics
      * @param {number} limit
@@ -374,6 +376,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Create an encrypted group namespace and append its genesis `control_log` entry. Returns `{ groupPubkey, namespaceId, scopeKey }`.
      * @param {string} namespace_id
      * @returns {Promise<any>}
      */
@@ -384,6 +387,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * List `VouchCert` records issued for `subject_pubkey`. Returns an array of vouch info objects.
      * @param {string} subject_pubkey
      * @returns {Promise<any>}
      */
@@ -394,6 +398,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Sign and submit a `VouchCert` for `subject_pubkey` to the relay. Returns the submitted `VouchCert`.
      * @param {string} subject_pubkey
      * @param {string} role
      * @param {number | null} [expires_at_ms]
@@ -408,6 +413,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Read and decrypt a document from a `Group` scope. Returns `Uint8Array` or `null`.
      * @param {string} group_pubkey
      * @param {string} namespace_id
      * @param {string} doc_namespace
@@ -427,6 +433,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Encrypt and write a document value inside a `Group` scope (`group_pubkey`, `namespace_id`, `doc_namespace`, `key`).
      * @param {string} group_pubkey
      * @param {string} namespace_id
      * @param {string} doc_namespace
@@ -449,6 +456,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Register the unlocked identity on an open-admission relay (or when already admitted). Returns the `UserRegistration` object.
      * @param {string} username
      * @param {string} display_name
      * @returns {Promise<any>}
@@ -470,6 +478,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Verify and sync `root_log` entries after `since_seq` chained from `expected_prev_hash_hex` (empty for genesis). Returns `{ entries, finalHashHex, nextSeq }`.
      * @param {string} root_pubkey
      * @param {number} since_seq
      * @param {string} expected_prev_hash_hex
@@ -485,6 +494,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Return the current head event sequence number matching `topics` (`EventTopic[]` or JSON string).
      * @param {any} topics
      * @returns {Promise<any>}
      */
@@ -493,6 +503,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Download and decrypt a binary blob from a `Group` scope by `cid_hex`. Returns `Uint8Array` or `null`.
      * @param {string} group_pubkey
      * @param {string} namespace_id
      * @param {string} cid_hex
@@ -509,6 +520,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Read a plaintext document entry from the unlocked user's `UserPublic` scope. Returns `Uint8Array` or `null`.
      * @param {string} namespace
      * @param {Uint8Array} key
      * @returns {Promise<any>}
@@ -522,6 +534,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * List group memberships visible to the unlocked user.
      * @returns {Promise<any>}
      */
     listMyGroups() {
@@ -529,6 +542,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Encrypt and upload a binary blob inside a `Group` scope. Returns the content CID hex string.
      * @param {string} group_pubkey
      * @param {string} namespace_id
      * @param {Uint8Array} bytes
@@ -545,6 +559,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Append an encrypted, signed LWW-Map CRDT `Set` delta in a `Group` scope. Returns the new delta seq.
      * @param {string} group_pubkey
      * @param {string} namespace_id
      * @param {string} crdt_namespace
@@ -567,6 +582,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Write a plaintext document entry in the unlocked user's `UserPublic` scope.
      * @param {string} namespace
      * @param {Uint8Array} key
      * @param {Uint8Array} value
@@ -583,6 +599,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Update the unlocked user's public `username` and `display_name`. Returns the updated `UserRegistration` object.
      * @param {string} username
      * @param {string} display_name
      * @returns {Promise<any>}
@@ -596,6 +613,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Read and decrypt a document entry from the unlocked user's `UserPrivate` scope. Returns `Uint8Array` or `null`.
      * @param {string} namespace
      * @param {Uint8Array} key
      * @returns {Promise<any>}
@@ -609,6 +627,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Fetch a plaintext blob from `UserPublic` / public scope by `cid_hex`. Returns `Uint8Array` or `null`.
      * @param {string} cid_hex
      * @returns {Promise<any>}
      */
@@ -619,6 +638,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Encrypt and write a document entry in the unlocked user's `UserPrivate` scope.
      * @param {string} namespace
      * @param {Uint8Array} key
      * @param {Uint8Array} value
@@ -635,6 +655,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Upload an immutable plaintext blob pinned to the unlocked user's `UserPublic` scope. Returns the CID hex string.
      * @param {Uint8Array} bytes
      * @returns {Promise<any>}
      */
@@ -645,6 +666,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Fetch (and for private/group scopes, decrypt and tally locally) results for question `cid_hex`.
      * @param {string} cid_hex
      * @returns {Promise<any>}
      */
@@ -655,6 +677,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Sync and decrypt up to 200 CRDT deltas after `since_seq` in a `Group` scope. Returns `{ snapshot, nextSeq }`.
      * @param {string} group_pubkey
      * @param {string} namespace_id
      * @param {string} crdt_namespace
@@ -672,6 +695,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Fetch and decrypt a blob from the unlocked user's `UserPrivate` scope by `cid_hex`. Returns `Uint8Array` or `null`.
      * @param {string} cid_hex
      * @returns {Promise<any>}
      */
@@ -682,6 +706,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Sign a `VouchCert` locally and wrap it in a portable `VouchCard` token. Returns `{ cert, vouchCardToken }`.
      * @param {string} subject_pubkey
      * @param {string} role
      * @param {string | null} [root_pubkey]
@@ -705,6 +730,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Sign a `VouchCert` locally for `subject_pubkey` without submitting it to the relay. `role` is a `VouchRole` string; `expires_at_ms` is optional Unix ms.
      * @param {string} subject_pubkey
      * @param {string} role
      * @param {number | null} [expires_at_ms]
@@ -719,6 +745,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Encrypt and upload a blob pinned to the unlocked user's `UserPrivate` scope. Returns the CID hex string.
      * @param {Uint8Array} bytes
      * @returns {Promise<any>}
      */
@@ -729,6 +756,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Fetch and (if private/group) decrypt a single Q&A question by `cid_hex`. Returns `QuestionDto` or `null`.
      * @param {string} cid_hex
      * @returns {Promise<any>}
      */
@@ -739,6 +767,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Submit or replace the unlocked user's response for `cid_hex`. `selected_leaf_hexes` is an array (or JSON string) of `qa-cid/v1` leaf hex strings.
      * @param {string} cid_hex
      * @param {any} selected_leaf_hexes
      * @returns {Promise<any>}
@@ -750,6 +779,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Encrypt `plaintext_json` with the unlocked user's private DEK (`araliya-local-draft/v1` AAD) for local storage. Returns a base64url string.
      * @param {string} plaintext_json
      * @returns {Promise<any>}
      */
@@ -760,6 +790,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Return all hidden-item rows from the unlocked user's private store.
      * @returns {Promise<any>}
      */
     listHiddenItems() {
@@ -767,6 +798,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * List comments on question `cid_hex` with optional pagination. Returns `{ items, nextCursor }`.
      * @param {string} cid_hex
      * @param {number | null} [limit]
      * @param {string | null} [cursor]
@@ -781,6 +813,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Store a public or private profile field (`field_key`, JSON string value) for the unlocked user. Returns the saved profile field row.
      * @param {string} field_key
      * @param {string} value_json
      * @param {boolean} is_public
@@ -795,6 +828,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Sign, submit to the relay, and wrap a `VouchCert` in a portable `VouchCard` token. Returns `{ cert, vouchCardToken }`.
      * @param {string} subject_pubkey
      * @param {string} role
      * @param {string | null} [root_pubkey]
@@ -832,6 +866,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Look up a registered user by `pubkey`. Returns the `UserRegistration` object or `null`.
      * @param {string} pubkey
      * @returns {Promise<any>}
      */
@@ -842,6 +877,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Grant `member_pubkey` (with X25519 key `member_x25519_pubkey`) a `NamespaceRole` (`"admin"`, `"writer"`, or `"reader"`) and wrap the active group DEK. Returns the new `control_log` seq.
      * @param {string} group_pubkey
      * @param {string} namespace_id
      * @param {string} member_pubkey
@@ -864,6 +900,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Create a comment on question `cid_hex` (encrypted client-side for private/group questions). Returns the created comment DTO.
      * @param {string} cid_hex
      * @param {string} body
      * @returns {Promise<any>}
@@ -877,6 +914,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Delete a comment authored by the unlocked user by UUID string `comment_id`.
      * @param {string} comment_id
      * @returns {Promise<any>}
      */
@@ -887,6 +925,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * List Q&A questions matching `filter` (`{ scope?, parentCid?, campaignId?, authorPubkey?, prevCid?, limit?, cursor? }`, or `null`). Returns `{ items, nextCursor }`.
      * @param {any} filter
      * @returns {Promise<any>}
      */
@@ -895,6 +934,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Start a background cursor event poller (defaults to `3000` ms interval; auto-pauses while `document.hidden` is `true`). `topics` uses the `EventTopic[]` format; returns a `WasmEventPoller` handle.
      * @param {any} topics
      * @param {number | null | undefined} interval_ms
      * @param {Function} on_batch
@@ -906,6 +946,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Incrementally sync up to 200 encrypted rows into the in-memory cache for `table_name` in `UserPrivate`. Returns `{ applied, latestSeq }`.
      * @param {string} table_name
      * @returns {Promise<any>}
      */
@@ -916,6 +957,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Decrypt a base64url string produced by `sealLocalDraft` back into its UTF-8 JSON string.
      * @param {string} sealed_b64
      * @returns {Promise<any>}
      */
@@ -926,6 +968,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Check whether a valid `InitialApproval` vouch exists on the relay for the unlocked user. Returns the vouch info object or `null`.
      * @returns {Promise<any>}
      */
     checkInitialVouch() {
@@ -933,6 +976,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Fetch the published `PublicManifest` for `user_pubkey` (or `null`).
      * @param {string} user_pubkey
      * @returns {Promise<any>}
      */
@@ -943,6 +987,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Create a Q&A question. `input` is `{ text, answers, multiple?, scope?, parentCid?, position?, campaignId?, prevCid?, saltHex?, hashVersion? }` (`scope`: `"pub"`, `"prv"`, or `{ group: { groupPubkey, namespaceId } }`). Returns `{ item, created }`.
      * @param {any} input
      * @returns {Promise<any>}
      */
@@ -951,6 +996,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Fetch the unlocked user's response for `cid_hex` (or `null`).
      * @param {string} cid_hex
      * @returns {Promise<any>}
      */
@@ -961,6 +1007,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Redact a Q&A question authored by the unlocked user. Returns the updated `QuestionDto`.
      * @param {string} cid_hex
      * @returns {Promise<any>}
      */
@@ -971,6 +1018,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Revoke `revoked_pubkey` and rotate to a fresh group epoch DEK. `remaining_members_json` is a JSON array of `[pubkey, x25519Pubkey]` pairs. Returns the new `control_log` seq.
      * @param {string} group_pubkey
      * @param {string} namespace_id
      * @param {string} revoked_pubkey
@@ -990,6 +1038,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Save a private user preference (`pref_key`, JSON string value). Returns the saved preference row.
      * @param {string} pref_key
      * @param {string} value_json
      * @returns {Promise<any>}
@@ -1003,6 +1052,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Fetch the latest `EndpointBinding` for `user_pubkey` (or `null`).
      * @param {string} user_pubkey
      * @returns {Promise<any>}
      */
@@ -1013,6 +1063,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Return the unlocked user's private onboarding state row (or `null`).
      * @returns {Promise<any>}
      */
     getOnboardingState() {
@@ -1020,6 +1071,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Look up a registered user by `username`. Returns the `UserRegistration` object or `null`.
      * @param {string} username
      * @returns {Promise<any>}
      */
@@ -1030,6 +1082,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Return all decrypted private preference rows for the unlocked user.
      * @returns {Promise<any>}
      */
     getUserPreferences() {
@@ -1037,6 +1090,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Publish a signed `EndpointBinding` mapping the unlocked user to a JSON array of endpoint address strings at monotonic `seq`.
      * @param {string} endpoints_json
      * @param {number} seq
      * @returns {Promise<any>}
@@ -1048,6 +1102,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Submit a peer vouch request to `voucher_pubkey` (no-paste-back admission flow). Returns the `VouchRequest` object.
      * @param {string} voucher_pubkey
      * @param {string | null | undefined} requested_handle
      * @param {number} expires_at_ms
@@ -1062,6 +1117,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Dismiss a pending incoming vouch request from `subject_pubkey`. Returns the updated `VouchRequest` object.
      * @param {string} subject_pubkey
      * @returns {Promise<any>}
      */
@@ -1072,6 +1128,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Return cached decrypted rows for `table_name` in `UserPrivate` as `{ rowIdHex, payloadUtf8, payloadBase64 }[]`.
      * @param {string} table_name
      * @returns {Promise<any>}
      */
@@ -1082,6 +1139,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * List vouch requests submitted by the unlocked user. Returns an array of `VouchRequest` objects.
      * @returns {Promise<any>}
      */
     listMyVouchRequests() {
@@ -1089,6 +1147,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Delete the unlocked user's response for `cid_hex`.
      * @param {string} cid_hex
      * @returns {Promise<any>}
      */
@@ -1118,6 +1177,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Publish a signed `PublicManifest` with `PublicProfileSummary` JSON and a `{ [name]: value }` namespaces map JSON. Returns the manifest.
      * @param {string} profile_json
      * @param {string} namespaces_json
      * @returns {Promise<any>}
@@ -1131,6 +1191,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Record completion state for an onboarding step in the user's private store. Returns the updated onboarding state row.
      * @param {string} step_cursor
      * @param {string | null | undefined} completed_item_cid_hex
      * @param {boolean} completed
@@ -1145,6 +1206,16 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * List active unaddressed open vouch requests across the relay.
+     * @param {number | null} [limit]
+     * @returns {Promise<any>}
+     */
+    listOpenVouchRequests(limit) {
+        const ret = wasm.araliyawasmapp_listOpenVouchRequests(this.__wbg_ptr, isLikeNone(limit) ? 0x100000001 : (limit) >>> 0);
+        return takeObject(ret);
+    }
+    /**
+     * Register the unlocked identity using an `araliya-vouch-card:v1:...` token, `VouchCard` JSON, or `VouchCert` JSON. Returns the `UserRegistration` object.
      * @param {string} username
      * @param {string} display_name
      * @param {string} vouch_token_or_json
@@ -1161,6 +1232,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Return the public profile fields published by `user_pubkey`.
      * @param {string} user_pubkey
      * @returns {Promise<any>}
      */
@@ -1171,6 +1243,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Store an answer to a public question as public (`is_public = true`) or private (`UserPrivate` `qna_private_responses`). Returns the saved row.
      * @param {string} cid_hex
      * @param {any} selected_leaf_hexes
      * @param {boolean} is_public
@@ -1183,6 +1256,19 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Submit or update an unaddressed open vouch request in the network-wide pool.
+     * @param {string | null | undefined} requested_handle
+     * @param {number} expires_at_ms
+     * @returns {Promise<any>}
+     */
+    submitOpenVouchRequest(requested_handle, expires_at_ms) {
+        var ptr0 = isLikeNone(requested_handle) ? 0 : passStringToWasm0(requested_handle, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        var len0 = WASM_VECTOR_LEN;
+        const ret = wasm.araliyawasmapp_submitOpenVouchRequest(this.__wbg_ptr, ptr0, len0, expires_at_ms);
+        return takeObject(ret);
+    }
+    /**
+     * Return all decrypted private profile field rows for the unlocked user.
      * @returns {Promise<any>}
      */
     getPrivateProfileFields() {
@@ -1190,6 +1276,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Fetch the unlocked user's private answer row on a public question (or `null`).
      * @param {string} cid_hex
      * @returns {Promise<any>}
      */
@@ -1200,6 +1287,15 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Withdraw the unlocked user's pending unaddressed open vouch request.
+     * @returns {Promise<any>}
+     */
+    withdrawOpenVouchRequest() {
+        const ret = wasm.araliyawasmapp_withdrawOpenVouchRequest(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
+     * List pending incoming vouch requests targeting the unlocked user. Returns an array of `VouchRequest` objects.
      * @returns {Promise<any>}
      */
     listIncomingVouchRequests() {
@@ -1218,6 +1314,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * List all decrypted private answer rows stored by the unlocked user.
      * @returns {Promise<any>}
      */
     qnaListMyPrivateResponses() {
@@ -1225,6 +1322,7 @@ export class AraliyaWasmApp {
         return takeObject(ret);
     }
     /**
+     * Register the unlocked identity using a valid `InitialApproval` vouch already submitted on the relay. Returns `{ user, vouch }`.
      * @param {string} username
      * @param {string} display_name
      * @returns {Promise<any>}
@@ -1255,6 +1353,7 @@ export class AraliyaWasmApp {
     }
     /**
      * Connect once to the relay Iroh endpoint (anonymous read-only until `unlock*` is called).
+     * `config` accepts a `relayPeer` string or `{ relayPeer, localOnly?, relayUrls?, onlineTimeoutMs?, maxFrameBytes? }` (also accepts `relayEndpointId` and snake_case aliases).
      * @param {any} config
      * @returns {Promise<any>}
      */
@@ -1282,6 +1381,7 @@ export class AraliyaWasmApp {
         }
     }
     /**
+     * Add an item CID to the unlocked user's private hidden-items list. Returns the saved row.
      * @param {string} item_cid_hex
      * @param {string | null} [reason]
      * @returns {Promise<any>}
@@ -1430,6 +1530,7 @@ export class WasmEventPoller {
         wasm.__wbg_wasmeventpoller_free(ptr, 0);
     }
     /**
+     * Return `true` while the background polling loop is active.
      * @returns {boolean}
      */
     isRunning() {
@@ -1437,6 +1538,7 @@ export class WasmEventPoller {
         return ret !== 0;
     }
     /**
+     * Replace the polled topic filter. `topics` is a JSON array string or array of `EventTopic` values (`"Root"`, `{ User: ... }`, `{ Item: ... }`, `{ Namespace: [...] }`, `{ Domain: { domain, channel } }`).
      * @param {any} topics
      */
     updateTopics(topics) {
@@ -1452,10 +1554,14 @@ export class WasmEventPoller {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
     }
+    /**
+     * Stop background event polling. Also invoked automatically on drop.
+     */
     stop() {
         wasm.wasmeventpoller_stop(this.__wbg_ptr);
     }
     /**
+     * Return the latest processed event sequence cursor.
      * @returns {number}
      */
     cursor() {
@@ -2613,7 +2719,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_19712(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_19774(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -2879,24 +2985,9 @@ function __wbg_get_imports() {
         const ret = WasmEventPoller.__wrap(arg0);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_cast_0207640629ead81b = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 2129, function: Function { arguments: [], shim_idx: 2130, ret: Unit, inner_ret: Some(Unit) }, mutable: false }) -> Externref`.
-        const ret = makeClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_9187, __wasm_bindgen_func_elem_9218);
-        return addHeapObject(ret);
-    };
-    imports.wbg.__wbindgen_cast_025c195eda4b3134 = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 2123, function: Function { arguments: [], shim_idx: 2124, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_9142, __wasm_bindgen_func_elem_9161);
-        return addHeapObject(ret);
-    };
-    imports.wbg.__wbindgen_cast_0bb89723a33cb2b1 = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 1943, function: Function { arguments: [], shim_idx: 1944, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_8039, __wasm_bindgen_func_elem_8048);
-        return addHeapObject(ret);
-    };
-    imports.wbg.__wbindgen_cast_17f4bcd0622508d4 = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 731, function: Function { arguments: [NamedExternref("CloseEvent")], shim_idx: 732, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_4304, __wasm_bindgen_func_elem_4846);
+    imports.wbg.__wbindgen_cast_0cf7642c0b63672b = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 2143, function: Function { arguments: [], shim_idx: 2144, ret: Unit, inner_ret: Some(Unit) }, mutable: false }) -> Externref`.
+        const ret = makeClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_9242, __wasm_bindgen_func_elem_9273);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_2241b6af4c4b2941 = function(arg0, arg1) {
@@ -2904,9 +2995,9 @@ function __wbg_get_imports() {
         const ret = getStringFromWasm0(arg0, arg1);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_cast_3b2aa9aa44531717 = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 3487, function: Function { arguments: [Externref], shim_idx: 3488, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_16572, __wasm_bindgen_func_elem_16588);
+    imports.wbg.__wbindgen_cast_2ff3c4a9e634fc65 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 3501, function: Function { arguments: [Externref], shim_idx: 3502, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_16627, __wasm_bindgen_func_elem_16643);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_4625c577ab2ec9ee = function(arg0) {
@@ -2914,19 +3005,29 @@ function __wbg_get_imports() {
         const ret = BigInt.asUintN(64, arg0);
         return addHeapObject(ret);
     };
+    imports.wbg.__wbindgen_cast_4da1f4152b72eac4 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 3493, function: Function { arguments: [], shim_idx: 3494, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_16567, __wasm_bindgen_func_elem_16584);
+        return addHeapObject(ret);
+    };
+    imports.wbg.__wbindgen_cast_64747be32b858b51 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 2137, function: Function { arguments: [], shim_idx: 2138, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_9197, __wasm_bindgen_func_elem_9216);
+        return addHeapObject(ret);
+    };
+    imports.wbg.__wbindgen_cast_728826482c9da786 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 2412, function: Function { arguments: [NamedExternref("MessageEvent")], shim_idx: 2413, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_9952, __wasm_bindgen_func_elem_9997);
+        return addHeapObject(ret);
+    };
     imports.wbg.__wbindgen_cast_9ae0607507abb057 = function(arg0) {
         // Cast intrinsic for `I64 -> Externref`.
         const ret = arg0;
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_cast_a007e9867f228f5b = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 3479, function: Function { arguments: [], shim_idx: 3480, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_16512, __wasm_bindgen_func_elem_16529);
-        return addHeapObject(ret);
-    };
-    imports.wbg.__wbindgen_cast_a527ef68f3093568 = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 2398, function: Function { arguments: [NamedExternref("MessageEvent")], shim_idx: 2399, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_9897, __wasm_bindgen_func_elem_9942);
+    imports.wbg.__wbindgen_cast_9be136ed4449d30b = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 1957, function: Function { arguments: [], shim_idx: 1958, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_8093, __wasm_bindgen_func_elem_8102);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_cb9088102bce6b30 = function(arg0, arg1) {
@@ -2937,6 +3038,11 @@ function __wbg_get_imports() {
     imports.wbg.__wbindgen_cast_d6cd19b81560fd6e = function(arg0) {
         // Cast intrinsic for `F64 -> Externref`.
         const ret = arg0;
+        return addHeapObject(ret);
+    };
+    imports.wbg.__wbindgen_cast_e777a8ac7c2dcac7 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 745, function: Function { arguments: [NamedExternref("CloseEvent")], shim_idx: 746, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_4358, __wasm_bindgen_func_elem_4900);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_object_clone_ref = function(arg0) {

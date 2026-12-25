@@ -122,7 +122,12 @@
 					}`}
 				>
 					<Users class="h-5 w-5" />
-					Users
+					<span>Users</span>
+					{#if sessionStore.incomingVouchRequests.length > 0}
+						<span class="rounded-full bg-primary px-1.5 py-0.2 font-mono text-[11px] font-bold text-primary-foreground">
+							{sessionStore.incomingVouchRequests.length}
+						</span>
+					{/if}
 				</button>
 				<button
 					type="button"

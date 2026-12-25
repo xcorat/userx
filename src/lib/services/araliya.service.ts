@@ -13,6 +13,7 @@ import type {
 	FieldVisibility,
 	GeneratedKeypair,
 	IssuedVouchCard,
+	OpenVouchRequestItem,
 	ProfileFieldKey,
 	PublicProfileField,
 	QuestionItem,
@@ -904,6 +905,29 @@ class AraliyaService {
 
 	async dismissVouchRequest(subjectPubkey: string): Promise<VouchRequestItem> {
 		return (await this.requireApp().dismissVouchRequest(subjectPubkey)) as VouchRequestItem;
+	}
+
+	async listVouches(subjectPubkey: string): Promise<VouchCertInfo[]> {
+		const app = await this.ensureConnected();
+		return (await app.listVouches(subjectPubkey)) as VouchCertInfo[];
+	}
+
+	async submitOpenVouchRequest(
+		requestedHandle: string | null,
+		expiresAtMs: number
+	): Promise<OpenVouchRequestItem> {
+		return (await this.requireApp().submitOpenVouchRequest(
+			requestedHandle,
+			expiresAtMs
+		)) as OpenVouchRequestItem;
+	}
+
+	async listOpenVouchRequests(limit = 50): Promise<OpenVouchRequestItem[]> {
+		return (await this.requireApp().listOpenVouchRequests(limit)) as OpenVouchRequestItem[];
+	}
+
+	async withdrawOpenVouchRequest(): Promise<OpenVouchRequestItem> {
+		return (await this.requireApp().withdrawOpenVouchRequest()) as OpenVouchRequestItem;
 	}
 
 	async sealLocalDraft(plaintextJson: string): Promise<string> {

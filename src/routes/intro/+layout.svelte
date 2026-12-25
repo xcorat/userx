@@ -9,6 +9,7 @@
 	import { introSlide } from './intro-transitions';
 	import IntroAmbientSurface from '$lib/components/layout/IntroAmbientSurface.svelte';
 	import AraliyaBrandHeader from '$lib/components/layout/AraliyaBrandHeader.svelte';
+	import InviteBanner from '$lib/components/onboarding/InviteBanner.svelte';
 	import IntroProgressNav from './IntroProgressNav.svelte';
 
 	interface Props {
@@ -164,6 +165,15 @@
 			onFeed={() => sessionStore.setOnboardingStep('feed')}
 			onSkip={() => intro.handleSignup()}
 		/>
+
+		<div class="pointer-events-none fixed top-16 right-0 left-0 z-30 flex justify-center px-4 sm:px-8">
+			<InviteBanner
+				showSkipButton
+				extractive={intro.isExtractiveHeader}
+				onSkip={() => intro.handleSignup()}
+				class="max-w-2xl"
+			/>
+		</div>
 
 		<IntroProgressNav
 			currentSlide={intro.currentSlide}

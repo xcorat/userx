@@ -5,6 +5,7 @@
 	import { ledgerStore } from '$lib/stores/ledger.svelte';
 	import { sessionStore } from '$lib/stores/session.svelte';
 	import type { IssuedVouchCard, ProfileFieldKey } from '$lib/types';
+	import { buildInviteLink } from '$lib/utils';
 	import ThemePicker from '$lib/components/theme/ThemePicker.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
@@ -55,7 +56,11 @@
 	let myInviteLink = $derived.by(() => {
 		const pk = sessionStore.identity?.userPubkey;
 		if (!browser || !pk) return '';
-		return `${window.location.origin}/?voucher=${encodeURIComponent(pk)}`;
+		const publicHandle =
+			ledgerStore.profile.username.visibility === 'public'
+				? ledgerStore.profile.username.value
+				: null;
+		return buildInviteLink(window.location.origin, pk, publicHandle);
 	});
 
 	let lastIssuedInviteLink = $derived.by(() => {

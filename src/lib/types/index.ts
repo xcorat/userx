@@ -25,6 +25,7 @@ export interface PendingVouchRequest {
 	createdAtMs: number;
 	expiresAtMs: number;
 	reason?: 'expired' | 'declined' | null;
+	isOpenPool?: boolean;
 }
 
 export interface StagedOnboardingDraft {
@@ -60,6 +61,14 @@ export interface VouchRequestItem {
 	createdAtMs: number;
 	expiresAtMs: number;
 	status: 'pending' | 'approved' | 'declined';
+}
+
+export interface OpenVouchRequestItem {
+	subjectPubkey: string;
+	requestedHandle: string | null;
+	createdAtMs: number;
+	expiresAtMs: number;
+	status: 'pending' | 'approved' | 'withdrawn';
 }
 
 export type KeyCustodyMode = 'federated' | 'manual-no-store';

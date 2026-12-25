@@ -1,7 +1,7 @@
 {
   "name": "araliya-net-wasm",
   "type": "module",
-  "description": "Browser WASM (cdylib) facade composing araliya-net-core, user, qna, and Iroh transport.",
+  "description": "Browser WASM (cdylib) facade composing araliya-net-core, user, qna, accounts (client), and Iroh transport.",
   "version": "0.1.0",
   "license": "MIT OR Apache-2.0",
   "files": [

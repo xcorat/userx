@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { sessionStore } from '$lib/stores/session.svelte';
+	import InviteBanner from '$lib/components/onboarding/InviteBanner.svelte';
 	import RelayOverridePanel from '$lib/components/relay/RelayOverridePanel.svelte';
 	import {
 		ArrowRight,
@@ -92,6 +93,7 @@
 	{/if}
 
 	<!-- Heading -->
+	<InviteBanner class="mb-4" />
 	<div class="mb-6 text-center">
 		<h1 class="font-serif-hero text-[clamp(1.85rem,4.6vw,2.75rem)] leading-tight font-semibold text-foreground">
 			How would you like to join?

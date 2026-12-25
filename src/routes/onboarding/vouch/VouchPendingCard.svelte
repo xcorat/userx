@@ -6,7 +6,8 @@
 	import { Clock, RefreshCw } from 'lucide-svelte';
 
 	interface Props {
-		targetVoucherPk: string;
+		targetVoucherPk: string | null;
+		isOpenPool?: boolean;
 		activeRequest: PendingVouchRequest | null;
 		voucherHandle: string | null;
 		requestedHandle?: string | null;
@@ -20,6 +21,7 @@
 
 	let {
 		targetVoucherPk,
+		isOpenPool = false,
 		activeRequest,
 		voucherHandle,
 		requestedHandle = null,
@@ -38,7 +40,11 @@
 	<div class="flex items-center justify-between gap-2">
 		<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
 			<Clock class="h-4 w-4 text-primary" />
-			{activeRequest ? 'Vouch Request Sent' : 'Vouch Request Not Confirmed'}
+			{#if isOpenPool && !targetVoucherPk}
+				Posted to Open Requests
+			{:else}
+				{activeRequest ? 'Vouch Request Sent' : 'Vouch Request Not Confirmed'}
+			{/if}
 		</span>
 		{#if activeRequest}
 			<span class="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-primary">
@@ -48,10 +54,14 @@
 	</div>
 
 	<p class="text-xs leading-relaxed text-muted-foreground">
-		Your request{#if requestedHandle} for <span class="font-semibold text-foreground">@{requestedHandle}</span>{/if} was sent to
-		<span class="font-semibold text-foreground">
-			{voucherHandle ? `@${voucherHandle}` : truncateKey(targetVoucherPk)}
-		</span>. You can finish setting up your profile and explore the commons while waiting — full access unlocks automatically once they approve (72h window).
+		{#if isOpenPool && !targetVoucherPk}
+			Your open vouch request{#if requestedHandle} for <span class="font-semibold text-foreground">@{requestedHandle}</span>{/if} is live in the community <span class="font-semibold text-foreground">Open Requests</span> pool. Any admitted member can approve you — finish setting up your profile while waiting (72h window).
+		{:else}
+			Your request{#if requestedHandle} for <span class="font-semibold text-foreground">@{requestedHandle}</span>{/if} was sent to
+			<span class="font-semibold text-foreground">
+				{voucherHandle ? `@${voucherHandle}` : targetVoucherPk ? truncateKey(targetVoucherPk) : 'a member'}
+			</span>. You can finish setting up your profile and explore the commons while waiting — full access unlocks automatically once they approve (72h window).
+		{/if}
 	</p>
 
 	{#if onChangeVoucher}
@@ -61,7 +71,7 @@
 				onclick={onChangeVoucher}
 				class="cursor-pointer text-xs font-medium text-primary hover:underline"
 			>
-				Ask someone else
+				{isOpenPool && !targetVoucherPk ? 'Ask a specific member instead' : 'Ask someone else'}
 			</button>
 		</div>
 	{/if}
