@@ -9,10 +9,12 @@
 		targetVoucherPk: string;
 		activeRequest: PendingVouchRequest | null;
 		voucherHandle: string | null;
+		requestedHandle?: string | null;
 		requestError: string | null;
 		isCheckingRelay: boolean;
 		nowMs: number;
 		onCheckRelay: () => void;
+		onChangeVoucher?: () => void;
 		onApplyToken: (info: VouchInspection) => void | Promise<void>;
 	}
 
@@ -20,10 +22,12 @@
 		targetVoucherPk,
 		activeRequest,
 		voucherHandle,
+		requestedHandle = null,
 		requestError,
 		isCheckingRelay,
 		nowMs,
 		onCheckRelay,
+		onChangeVoucher,
 		onApplyToken
 	}: Props = $props();
 
@@ -44,11 +48,23 @@
 	</div>
 
 	<p class="text-xs leading-relaxed text-muted-foreground">
-		Your request was automatically sent to
+		Your request{#if requestedHandle} for <span class="font-semibold text-foreground">@{requestedHandle}</span>{/if} was sent to
 		<span class="font-semibold text-foreground">
 			{voucherHandle ? `@${voucherHandle}` : truncateKey(targetVoucherPk)}
 		</span>. You can finish setting up your profile and explore the commons while waiting — full access unlocks automatically once they approve (72h window).
 	</p>
+
+	{#if onChangeVoucher}
+		<div>
+			<button
+				type="button"
+				onclick={onChangeVoucher}
+				class="cursor-pointer text-xs font-medium text-primary hover:underline"
+			>
+				Ask someone else
+			</button>
+		</div>
+	{/if}
 
 	{#if requestError}
 		<p class="rounded-lg border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">

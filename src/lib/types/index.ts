@@ -10,8 +10,6 @@ export type OnboardingStep =
 	| 'keypair'
 	| 'vouch'
 	| 'vouch-expired'
-	| 'handle'
-	| 'custody'
 	| 'details'
 	| 'demo-public'
 	| 'demo-sponsored'

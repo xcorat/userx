@@ -2,15 +2,12 @@
 	import { ledgerStore } from '$lib/stores/ledger.svelte';
 	import { onboardingManifestStore } from '$lib/stores/onboarding-manifest.svelte';
 	import { sessionStore } from '$lib/stores/session.svelte';
-	import { themeStore } from '$lib/stores/theme.svelte';
-	import RelayStoragePreview from './RelayStoragePreview.svelte';
-	import ThemePicker from '$lib/components/theme/ThemePicker.svelte';
 	import PublicLedgerCheckbox from '$lib/components/ui/PublicLedgerCheckbox.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { toast } from 'svelte-sonner';
-	import { ArrowRight, Palette } from 'lucide-svelte';
+	import { ArrowRight } from 'lucide-svelte';
 
 	let realName = $state(ledgerStore.profile.realName.value);
 	let realNamePublic = $state(ledgerStore.profile.realName.visibility === 'public');
@@ -24,7 +21,6 @@
 	let dateOfBirthField = $derived(onboardingManifestStore.profileField('dateOfBirth'));
 	let pronounsField = $derived(onboardingManifestStore.profileField('pronouns'));
 
-	let showThemePicker = $state(false);
 	let isSaving = $state(false);
 
 	const PRONOUN_PRESETS = ['they/them', 'she/her', 'he/him', 'any/all'];
@@ -61,13 +57,13 @@
 	<div class="my-auto space-y-3.5 py-1">
 		<div class="space-y-1">
 			<p class="font-mono text-xs uppercase tracking-widest text-primary">
-				Stage 3 · Profile &amp; Relay Preview
+				Stage 3 · Optional Profile
 			</p>
 			<h1 class="font-heading text-2xl font-bold tracking-tight">
-				Optional Details &amp; Look
+				Optional Details
 			</h1>
 			<p class="text-sm text-muted-foreground">
-				Encrypted in your <span class="font-mono text-foreground">/private</span> namespace by default.
+				Encrypted in your <span class="font-mono text-foreground">/private</span> namespace by default. You can skip any field.
 			</p>
 		</div>
 
@@ -138,44 +134,6 @@
 					</button>
 				{/each}
 			</div>
-		</div>
-
-		<RelayStoragePreview
-			{realName}
-			{realNamePublic}
-			{dob}
-			{dobPublic}
-			{pronouns}
-			{pronounsPublic}
-		/>
-
-		<!-- Theme Selection Row -->
-		<div class="space-y-2 rounded-2xl border border-border/80 bg-card/80 p-3">
-			<div class="flex items-center justify-between gap-2">
-				<div class="flex items-center gap-2 text-xs">
-					<Palette class="h-3.5 w-3.5 text-primary" />
-					<span class="text-muted-foreground">Selected Theme:</span>
-					<span class="font-semibold text-foreground">{themeStore.currentTheme.name}</span>
-				</div>
-				<Button
-					type="button"
-					size="sm"
-					variant="outline"
-					onclick={() => (showThemePicker = !showThemePicker)}
-					class="h-7 cursor-pointer text-xs"
-				>
-					{showThemePicker ? 'Done' : 'Change Theme'}
-				</Button>
-			</div>
-
-			{#if showThemePicker}
-				<div class="border-t border-border/60 pt-2">
-					<ThemePicker />
-					<p class="text-xs text-muted-foreground">
-						Saved strictly locally on this device — never published to the relay.
-					</p>
-				</div>
-			{/if}
 		</div>
 	</div>
 

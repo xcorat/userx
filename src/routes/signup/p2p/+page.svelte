@@ -243,12 +243,12 @@
 				disabled={isLoadingKeypair || sessionStore.isAuthenticating || !manualConfirmed}
 				class="w-full cursor-pointer rounded-xl bg-[#10b981] py-3.5 text-sm font-semibold text-[#052e16] shadow-lg shadow-black/25 transition hover:bg-[#34d399] disabled:cursor-not-allowed disabled:opacity-50"
 			>
-				{sessionStore.isAuthenticating ? 'Preparing Session…' : 'Continue to Vouch →'}
+				{sessionStore.isAuthenticating ? 'Preparing Session…' : 'Continue to Handle & Vouch →'}
 			</button>
 		</form>
 
 		<p class="mt-4 text-center text-xs text-[#a7f3d0]/70">
-			Human vouch admission comes next — your key stays 100% yours.
+			Pick your handle and ask a member to vouch next — your key stays 100% yours.
 		</p>
 	</div>
 </div>

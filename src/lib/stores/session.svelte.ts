@@ -54,8 +54,6 @@ const VALID_STEPS = new Set<OnboardingStep>([
 	'keypair',
 	'vouch',
 	'vouch-expired',
-	'handle',
-	'custody',
 	'details',
 	'demo-public',
 	'demo-sponsored',
@@ -65,17 +63,14 @@ const VALID_STEPS = new Set<OnboardingStep>([
 
 const PRE_AUTH_STEPS = new Set<OnboardingStep>(['welcome', 'keypair']);
 const POST_REGISTRATION_STEPS = new Set<OnboardingStep>([
-	'custody',
 	'details',
 	'demo-public',
 	'demo-sponsored',
 	'ask-first'
 ]);
-const PRE_REGISTRATION_STEPS = new Set<OnboardingStep>(['vouch', 'vouch-expired', 'handle']);
+const PRE_REGISTRATION_STEPS = new Set<OnboardingStep>(['vouch', 'vouch-expired']);
 const PENDING_ALLOWED_STEPS = new Set<OnboardingStep>([
 	'vouch',
-	'handle',
-	'custody',
 	'details',
 	'demo-public',
 	'demo-sponsored',
@@ -97,6 +92,8 @@ interface PersistedUiState {
 
 function normalizeOnboardingStep(raw: unknown): OnboardingStep | null {
 	if (typeof raw !== 'string') return null;
+	if (raw === 'handle') return 'vouch';
+	if (raw === 'custody') return 'details';
 	return VALID_STEPS.has(raw as OnboardingStep) ? (raw as OnboardingStep) : null;
 }
 
@@ -560,7 +557,7 @@ class SessionStore {
 							this.onboardingStep === 'vouch-expired' ||
 							this.onboardingStep === 'unlock'
 						) {
-							this.onboardingStep = 'custody';
+							this.onboardingStep = 'details';
 						}
 						toast.success(
 							voucherHandle
@@ -570,12 +567,12 @@ class SessionStore {
 					} catch {
 						this.detectedRelayVouch = relayCert;
 						this.admissionStatus = 'unknown';
-						this.onboardingStep = 'handle';
+						this.onboardingStep = 'vouch';
 					}
 				} else {
 					this.detectedRelayVouch = relayCert;
 					this.admissionStatus = 'unknown';
-					this.onboardingStep = 'handle';
+					this.onboardingStep = 'vouch';
 				}
 			} else {
 				const relayReqs = await araliyaService.listMyVouchRequests().catch(() => []);
@@ -634,7 +631,7 @@ class SessionStore {
 					} else {
 						this.admissionStatus = 'pending-vouch';
 						if (!PENDING_ALLOWED_STEPS.has(this.onboardingStep)) {
-							this.onboardingStep = 'handle';
+							this.onboardingStep = 'vouch';
 						}
 					}
 				} else {
@@ -1175,9 +1172,9 @@ class SessionStore {
 					if (voucherHandle) {
 						this.vouchedByHandle = voucherHandle;
 					}
-					this.onboardingStep = 'handle';
+					this.onboardingStep = 'vouch';
 					this.persistUiState();
-					this.navigateToStep('handle');
+					this.navigateToStep('vouch');
 					toast.error('Your staged @handle was taken while waiting — pick a new one to finish.');
 					return { admitted: false, voucherHandle, needsHandle: true };
 				}
@@ -1185,7 +1182,11 @@ class SessionStore {
 			}
 
 			this.markAdmittedAfterRegistration(voucherHandle);
-			if (this.onboardingStep === 'vouch' || this.onboardingStep === 'vouch-expired') {
+			if (this.onboardingStep === 'vouch') {
+				this.onboardingStep = 'details';
+				this.persistUiState();
+				this.navigateToStep('details');
+			} else if (this.onboardingStep === 'vouch-expired') {
 				this.onboardingStep = 'feed';
 				this.activeTab = 'feed';
 				this.persistUiState();

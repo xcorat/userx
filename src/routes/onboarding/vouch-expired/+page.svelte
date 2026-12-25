@@ -26,7 +26,7 @@
 				return;
 			}
 			if (res.needsHandle) {
-				sessionStore.setOnboardingStep('handle');
+				sessionStore.setOnboardingStep('vouch');
 				toast.success('Vouch found! Pick your handle to complete signup.');
 				return;
 			}
@@ -40,7 +40,7 @@
 		sessionStore.setPendingVouchToken(info.tokenOrJson);
 		const res = await sessionStore.checkAndAutoCompleteVouch(info.tokenOrJson);
 		if (res.needsHandle) {
-			sessionStore.setOnboardingStep('handle');
+			sessionStore.setOnboardingStep('vouch');
 		}
 	}
 
@@ -73,7 +73,7 @@
 				Local Identity Preserved
 			</div>
 			<p class="leading-relaxed text-muted-foreground">
-				Your active identity session{stagedUsername ? ` and staged handle (@${stagedUsername})` : ''} remain preserved in this tab. Ask another member for a new invite link or vouch token—or pick a new voucher once member selection is enabled.
+				Your active identity session{stagedUsername ? ` and staged handle (@${stagedUsername})` : ''} remain preserved in this tab. Ask another member or pick a new voucher on the next screen.
 			</p>
 		</div>
 

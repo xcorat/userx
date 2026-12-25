@@ -59,7 +59,7 @@
 		<UserCheck class="mr-1 inline h-3.5 w-3.5 text-primary" />
 		A valid vouch is ready{#if displayVoucherHandle} from
 			<span class="font-semibold text-primary">@{displayVoucherHandle}</span>{/if}.
-		Choose your handle to finish registration.
+		Your handle above will be registered with this vouch.
 	</p>
 
 	{#if mismatchWarning}
